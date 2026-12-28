@@ -57,7 +57,7 @@ class Barra:
             b.rect.x = x
             x += b.rect.width + 2
 
-    def actualizar(self, ativo: str, tem_jogo: bool):
+    def actualizar(self, ativo: str, mapa_ok: bool):
         callmap = {
             "Início": self.cb.get("inicio"),
             "Mapa": self.cb.get("mapa"),
@@ -69,7 +69,7 @@ class Barra:
             activo = rotulo == ativo
             b.fundo = tema.DOURADO if activo else None
             b.cor_texto = tema.PRETO if activo else tema.BRANCO
-            b.inativo = (rotulo == "Mapa" and not tem_jogo)
+            b.inativo = (rotulo == "Mapa" and not mapa_ok)
             b.estilo_inativo = "opaco"
 
     def botoes(self) -> list[c.Botao]:
@@ -82,8 +82,9 @@ class Barra:
                 tratado = True
         return tratado
 
-    def desenhar(self, surf, ativo: str, tem_jogo: bool, turnos: int, pontos: int):
-        self.actualizar(ativo, tem_jogo)
+    def desenhar(self, surf, ativo: str, tem_jogo: bool, turnos: int, pontos: int,
+                 mapa_ok: bool = False):
+        self.actualizar(ativo, mapa_ok)
         surf.blit(_faixa(), (0, 0))
 
         # logótipo + título

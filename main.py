@@ -11,12 +11,9 @@ import sys
 import pygame
 
 from jogo import config
-from ui import barra as barra_mod
-from ui import componentes as c
-from ui import tema
 
 
-def escala_e_margem(janela: tuple[int, int]) -> tuple[float, int, int]:
+def escala_e_margem(janela):
     jw, jh = janela
     escala = min(jw / config.LARGURA, jh / config.ALTURA)
     vw, vh = config.LARGURA * escala, config.ALTURA * escala
@@ -24,41 +21,47 @@ def escala_e_margem(janela: tuple[int, int]) -> tuple[float, int, int]:
 
 
 def para_virtual(pos, escala, ox, oy):
-    x = (pos[0] - ox) / escala
-    y = (pos[1] - oy) / escala
+    x = (pos[0] - ox) / escala if escala else 0
+    y = (pos[1] - oy) / escala if escala else 0
     return (max(0, min(config.LARGURA - 1, int(x))),
             max(0, min(config.ALTURA - 1, int(y))))
 
 
-def main(frames_smoke: int = 0, captura: str | None = None) -> None:
+def main(frames_smoke=0, captura=None):
     pygame.init()
     janela = pygame.display.set_mode((config.LARGURA, config.ALTURA), pygame.RESIZABLE)
     pygame.display.set_caption(config.TITULO)
     relogio = pygame.time.Clock()
     virtual = pygame.Surface((config.LARGURA, config.ALTURA))
 
-    barra = barra_mod.Barra({})
+    from jogo.app import App
+    from ui import componentes as c
+    app = App()
 
     a_correr = True
     quadro = 0
     while a_correr:
         escala, ox, oy = escala_e_margem(janela.get_size())
-        rato_v = para_virtual(pygame.mouse.get_pos(), escala, ox, oy)
-        c.definir_rato(rato_v)
+        c.definir_rato(para_virtual(pygame.mouse.get_pos(), escala, ox, oy))
 
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 a_correr = False
-            elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
-                a_correr = False
             elif ev.type == pygame.VIDEORESIZE:
                 janela = pygame.display.set_mode((ev.w, ev.h), pygame.RESIZABLE)
+            elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
+                if app.modal is not None:
+                    app.fechar_modal()
+                else:
+                    app.abrir_pausa()
+            else:
+                pos = para_virtual(getattr(ev, "pos", pygame.mouse.get_pos()),
+                                   escala, ox, oy)
+                app.tratar_evento(ev, pos)
 
-        virtual.fill(tema.FUNDO)
-        barra.desenhar(virtual, "Início", False, 0, 0)
+        app.desenhar(virtual)
 
         janela.fill((0, 0, 0))
-        jw, jh = janela.get_size()
         esc = pygame.transform.smoothscale(
             virtual, (int(config.LARGURA * escala), int(config.ALTURA * escala)))
         janela.blit(esc, (ox, oy))

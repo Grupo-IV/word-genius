@@ -85,6 +85,8 @@ ICONES = {
     "lupa": ("M10.5 4A6.5 6.5 0 1 0 10.5 17A6.5 6.5 0 1 0 10.5 4ZM15.5 15.5L21 21", 2.8),
     "bandeira": ("M5 21V4H19L15.5 8.5L19 13H5", 2.6),
     "cadeado": ("M6 11H18V21H6ZM8.5 11V7.5C8.5 3 15.5 3 15.5 7.5V11", 2.4),
+    "caminho": ("M5 20C5 12 19 15 19 6M5 20A2 2 0 1 0 5 19.9M16 7L19 3.5L22 7", 2.2),
+    "cartoes": ("M4 7H14V20H4ZM8 7V4H19V17H14", 2.2),
 }
 
 
@@ -150,6 +152,12 @@ def main() -> None:
            f'<path d="{estrela}" fill="#EAB308" stroke="#B78600" stroke-width="1.5" '
            f'stroke-linejoin="round" stroke-linecap="round"/></svg>')
     gravar("estrela.png", svg, 128)
+
+    # Triângulo de "play" (preenchido, branco, colorido no jogo).
+    svg = (f'<svg {XMLNS} viewBox="0 0 24 24" width="24" height="24">'
+           f'<path d="M7 4L19 12L7 20Z" fill="#FFFFFF" stroke="#FFFFFF" '
+           f'stroke-width="2.6" stroke-linejoin="round"/></svg>')
+    gravar("ic_play.png", svg, 128)
 
     # Ícones de traço (brancos, coloridos no jogo).
     print("Ícones:")
