@@ -12,6 +12,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 from jogo.app import App
+from ui import componentes
 
 
 def setUpModule():
@@ -111,6 +112,16 @@ class TestNavegacao(unittest.TestCase):
         self.assertTrue(self.app.partida.fim)
         self.assertTrue(self.app.partida.ganhou)
         self.assertEqual(self.app.partida.pontos, 70)
+
+    def test_barra_desenha_com_o_rato_por_cima(self):
+        # Regressão: as pastilhas da barra têm fundo transparente; passar o
+        # rato por cima não pode rebentar (escurecer de None).
+        self.app.novo_jogo()
+        surf = pygame.Surface((1280, 720))
+        for alvo in [(60, 30), (564, 50), (661, 50), (778, 50), (1228, 50)]:
+            componentes.definir_rato(alvo)
+            self.app.desenhar(surf)  # antes rebentava com TypeError
+        componentes.definir_rato((0, 0))
 
     def test_ver_resultado_depois_do_fim(self):
         self.app.novo_jogo()

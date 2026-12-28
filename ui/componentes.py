@@ -121,9 +121,9 @@ class Botao:
                 pass
             else:  # "dim": desenha mais apagado
                 veu = pygame.Surface(self.rect.size, pygame.SRCALPHA)
-        elif self._premido and self._sob_rato():
+        elif fundo is not None and self._premido and self._sob_rato():
             fundo = escurecer(fundo, 0.88)
-        elif self._sob_rato():
+        elif fundo is not None and self._sob_rato():
             fundo = escurecer(fundo, 0.94)
 
         if fundo is not None:
