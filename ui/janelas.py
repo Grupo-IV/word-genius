@@ -157,3 +157,116 @@ class Entrada(Modal):
         surf.blit(ic, ic.get_rect(midleft=(chip.x + 24, chip.centery)))
         c.texto(surf, rotulo, (chip.x + 24 + 28 + 10, chip.centery),
                 tema.FREDOKA_BOLD, 25, tema.PRETO, ancora="midleft")
+
+
+def _balao(surf, rect, texto_str, tamanho=23):
+    """Balão de fala do Kota (fundo preto com bico à esquerda)."""
+    pygame.draw.rect(surf, tema.PRETO, rect, border_radius=22)
+    pygame.draw.polygon(surf, tema.PRETO, [(rect.x, rect.y + 18),
+                                           (rect.x - 16, rect.y + 33),
+                                           (rect.x, rect.y + 42)])
+    c.texto_multilinha(surf, texto_str, (rect.x + 24, rect.y + 18),
+                       tema.NUNITO_BOLD, tamanho, tema.BRANCO, rect.width - 48,
+                       entrelinha=1.35)
+
+
+class RespostaCerta(Modal):
+    LARG = 600
+
+    def __init__(self, app):
+        self.lista = app.res["lista"]
+        altura = 134 + 28 + len(self.lista) * 54 + (len(self.lista) - 1) * 12 + 26 + 66 + 34
+        self.rect = pygame.Rect((config.LARGURA - self.LARG) // 2,
+                                (config.ALTURA - altura) // 2, self.LARG, altura)
+        super().__init__(app)
+
+    def construir(self):
+        pass  # construído em desenhar porque depende da altura
+
+    def _botao(self):
+        y = self.rect.bottom - 34 - 66
+        return c.Botao((self.rect.x + 36, y, self.LARG - 72, 66), "Continuar viagem",
+                       self.app.continuar_viagem, fundo=tema.VERMELHO,
+                       cor_texto=tema.BRANCO, raio=32, tamanho=24)
+
+    def desenhar(self, surf):
+        veu = pygame.Surface((config.LARGURA, config.ALTURA), pygame.SRCALPHA)
+        veu.fill(tema.MODAL_VEU)
+        surf.blit(veu, (0, 0))
+        r = self.rect
+        corpo = pygame.Surface(r.size, pygame.SRCALPHA)
+        pygame.draw.rect(corpo, tema.BRANCO, corpo.get_rect(), border_radius=34)
+        pygame.draw.rect(corpo, tema.VERDE, (0, 0, r.width, 134),
+                         border_top_left_radius=34, border_top_right_radius=34)
+        surf.blit(corpo, r.topleft)
+        # cabeçalho
+        selo = (r.x + 36 + 39, r.y + 67)
+        pygame.draw.circle(surf, tema.BRANCO, selo, 39)
+        ic = recursos.icone("ic_certo", 50, tema.VERDE)
+        surf.blit(ic, ic.get_rect(center=selo))
+        c.texto(surf, "Muito bem!", (r.x + 36 + 78 + 22, r.y + 67), tema.FREDOKA_BOLD,
+                44, tema.BRANCO, ancora="midleft")
+        ganho = f"+{self.app.res['ganho']} pontos"
+        gw = recursos.fonte(tema.FREDOKA_BOLD, 25).size(ganho)[0] + 40
+        chip = pygame.Rect(r.right - 36 - gw, r.y + 67 - 23, gw, 46)
+        pygame.draw.rect(surf, tema.DOURADO, chip, border_radius=26)
+        c.texto(surf, ganho, chip.center, tema.FREDOKA_BOLD, 25, tema.PRETO,
+                ancora="center")
+        # linhas
+        y = r.y + 134 + 28
+        for a, b in self.lista:
+            linha = pygame.Rect(r.x + 36, y, r.width - 72, 54)
+            pygame.draw.rect(surf, tema.BEGE_CLARO, linha, border_radius=18)
+            c.texto(surf, a, (linha.x + 24, linha.centery), tema.FREDOKA_BOLD, 34,
+                    tema.PRETO, ancora="midleft")
+            c.texto(surf, b, (linha.right - 24, linha.centery), tema.NUNITO_BOLD, 25,
+                    tema.PRETO, ancora="midright")
+            y += 54 + 12
+        b = self._botao()
+        self.botoes = [b]
+        self.foco = c.GestorFoco(self.botoes)
+        b.desenhar(surf)
+
+
+class RespostaErrada(Modal):
+    LARG = 680
+
+    def __init__(self, app):
+        self.rival = app.res.get("rival", False)
+        self.msg = app.res["msg"]
+        self.rect = pygame.Rect((config.LARGURA - self.LARG) // 2, 160, self.LARG, 400)
+        super().__init__(app)
+
+    def construir(self):
+        y = self.rect.bottom - 34 - 66
+        self.botoes = [
+            c.Botao((self.rect.x + 36, y, self.LARG - 72, 66), "Tentar de novo",
+                    self.app.fechar_modal, fundo=tema.VERMELHO, cor_texto=tema.BRANCO,
+                    raio=32, tamanho=24),
+        ]
+
+    def desenhar_dialogo(self, surf):
+        r = self.rect
+        corpo = pygame.Surface(r.size, pygame.SRCALPHA)
+        pygame.draw.rect(corpo, tema.BRANCO, corpo.get_rect(), border_radius=34)
+        pygame.draw.rect(corpo, tema.ROSA_SUAVE, (0, 0, r.width, 108),
+                         border_top_left_radius=34, border_top_right_radius=34)
+        surf.blit(corpo, r.topleft)
+        selo = (r.x + 36 + 32, r.y + 54)
+        pygame.draw.circle(surf, tema.VERMELHO, selo, 32)
+        ic = recursos.icone("ic_errado", 42, tema.BRANCO)
+        surf.blit(ic, ic.get_rect(center=selo))
+        tx = r.x + 36 + 64 + 18
+        if self.rival:
+            c.texto(surf, "Perdeste 1 turno", (tx, r.y + 42), tema.FREDOKA_BOLD, 36,
+                    tema.VERMELHO_TEXTO, ancora="midleft")
+            c.texto(surf, "O Kandengue perde 1 turno", (tx, r.y + 72), tema.NUNITO_BOLD,
+                    20, tema.PRETO, ancora="midleft")
+        else:
+            c.texto(surf, "Perdeste 1 turno", (tx, r.y + 54), tema.FREDOKA_BOLD, 36,
+                    tema.VERMELHO_TEXTO, ancora="midleft")
+        # Kota + balão
+        kota = pygame.transform.smoothscale(recursos.imagem("kota.png"), (124, 124))
+        surf.blit(kota, (r.x + 36, r.y + 138))
+        balao = pygame.Rect(r.x + 36 + 124 + 28 + 16, r.y + 150, r.width - 36 - 124 - 28 - 16 - 36, 110)
+        _balao(surf, balao, self.msg)
