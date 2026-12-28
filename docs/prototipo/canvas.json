@@ -1,0 +1,308 @@
+{
+  "artboards": [
+    {
+      "file": "Jogo.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "Word Genius Angola: jogo completo",
+      "page": "jogo",
+      "is_interactive": true
+    },
+    {
+      "file": "E01.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "1. Início",
+      "page": "ecras"
+    },
+    {
+      "file": "E02.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "2. Quem está a jogar",
+      "page": "ecras"
+    },
+    {
+      "file": "E03.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "3. Como se joga",
+      "page": "ecras"
+    },
+    {
+      "file": "E04.dc.html",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "4. Mapa",
+      "page": "ecras"
+    },
+    {
+      "file": "E05.dc.html",
+      "x": 0,
+      "y": 840,
+      "w": 1280,
+      "h": 720,
+      "title": "5. Entrada na paragem",
+      "page": "ecras"
+    },
+    {
+      "file": "E06.dc.html",
+      "x": 1360,
+      "y": 840,
+      "w": 1280,
+      "h": 720,
+      "title": "6. Desafio: Cartões",
+      "page": "ecras"
+    },
+    {
+      "file": "E07.dc.html",
+      "x": 2720,
+      "y": 840,
+      "w": 1280,
+      "h": 720,
+      "title": "7. Desafio: Forma a palavra",
+      "page": "ecras"
+    },
+    {
+      "file": "E08.dc.html",
+      "x": 4080,
+      "y": 840,
+      "w": 1280,
+      "h": 720,
+      "title": "8. Desafio: Palavras cruzadas",
+      "page": "ecras"
+    },
+    {
+      "file": "E09.dc.html",
+      "x": 0,
+      "y": 1680,
+      "w": 1280,
+      "h": 720,
+      "title": "9. Desafio do plural",
+      "page": "ecras"
+    },
+    {
+      "file": "E10.dc.html",
+      "x": 1360,
+      "y": 1680,
+      "w": 1280,
+      "h": 720,
+      "title": "10. Resposta certa",
+      "page": "ecras"
+    },
+    {
+      "file": "E11.dc.html",
+      "x": 2720,
+      "y": 1680,
+      "w": 1280,
+      "h": 720,
+      "title": "11. Resposta errada",
+      "page": "ecras"
+    },
+    {
+      "file": "E12.dc.html",
+      "x": 4080,
+      "y": 1680,
+      "w": 1280,
+      "h": 720,
+      "title": "12. Fim (vitória)",
+      "page": "ecras"
+    },
+    {
+      "file": "E12B.dc.html",
+      "x": 0,
+      "y": 2520,
+      "w": 1280,
+      "h": 720,
+      "title": "12. Fim (derrota)",
+      "page": "ecras"
+    },
+    {
+      "file": "E13.dc.html",
+      "x": 1360,
+      "y": 2520,
+      "w": 1280,
+      "h": 720,
+      "title": "13. Resultado",
+      "page": "ecras"
+    },
+    {
+      "file": "E14.dc.html",
+      "x": 2720,
+      "y": 2520,
+      "w": 1280,
+      "h": 720,
+      "title": "14. Dicionário",
+      "page": "ecras"
+    },
+    {
+      "file": "E15.dc.html",
+      "x": 4080,
+      "y": 2520,
+      "w": 1280,
+      "h": 720,
+      "title": "15. Progresso",
+      "page": "ecras"
+    },
+    {
+      "file": "E16.dc.html",
+      "x": 0,
+      "y": 3360,
+      "w": 1280,
+      "h": 720,
+      "title": "16. Pausa e definições",
+      "page": "ecras"
+    },
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 810,
+      "title": "A1 Pergaminho · Mapa",
+      "page": "propostas"
+    },
+    {
+      "file": "A2-Desafios.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 810,
+      "title": "A2 Pergaminho · Desafios",
+      "page": "propostas"
+    },
+    {
+      "file": "B1-Mapa.dc.html",
+      "x": 0,
+      "y": 1190,
+      "w": 1440,
+      "h": 810,
+      "title": "B1 Noite no Planalto · Mapa",
+      "page": "propostas"
+    },
+    {
+      "file": "B2-Desafios.dc.html",
+      "x": 1520,
+      "y": 1190,
+      "w": 1440,
+      "h": 810,
+      "title": "B2 Noite no Planalto · Desafios",
+      "page": "propostas"
+    },
+    {
+      "file": "C1-Mapa.dc.html",
+      "x": 0,
+      "y": 2380,
+      "w": 1440,
+      "h": 810,
+      "title": "C1 Pano Samakaka · Mapa",
+      "page": "propostas"
+    },
+    {
+      "file": "C2-Desafios.dc.html",
+      "x": 1520,
+      "y": 2380,
+      "w": 1440,
+      "h": 810,
+      "title": "C2 Pano Samakaka · Desafios",
+      "page": "propostas"
+    },
+    {
+      "file": "D1-Inicio.dc.html",
+      "x": 0,
+      "y": 3570,
+      "w": 1440,
+      "h": 810,
+      "title": "D1 Mistura com o Stitch · Início",
+      "page": "propostas"
+    },
+    {
+      "file": "D2-Mapa.dc.html",
+      "x": 1520,
+      "y": 3570,
+      "w": 1440,
+      "h": 810,
+      "title": "D2 Mistura com o Stitch · Mapa",
+      "page": "propostas"
+    },
+    {
+      "file": "D3-Desafios.dc.html",
+      "x": 3040,
+      "y": 3570,
+      "w": 1440,
+      "h": 810,
+      "title": "D3 Mistura com o Stitch · Desafios",
+      "page": "propostas"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "ta",
+      "x": 0,
+      "y": -230,
+      "w": 240,
+      "maxW": 2960,
+      "text": "A · Pergaminho",
+      "kind": "title1",
+      "page": "propostas"
+    },
+    {
+      "id": "tb",
+      "x": 0,
+      "y": 960,
+      "w": 240,
+      "maxW": 2960,
+      "text": "B · Noite no Planalto",
+      "kind": "title1",
+      "page": "propostas"
+    },
+    {
+      "id": "tc",
+      "x": 0,
+      "y": 2150,
+      "w": 240,
+      "maxW": 2960,
+      "text": "C · Pano Samakaka",
+      "kind": "title1",
+      "page": "propostas"
+    },
+    {
+      "id": "td",
+      "x": 0,
+      "y": 3340,
+      "w": 240,
+      "maxW": 4480,
+      "text": "D · Mistura com o Stitch",
+      "kind": "title1",
+      "page": "propostas"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "jogo"
+  },
+  "pages": [
+    {
+      "id": "jogo",
+      "name": "Página 1 · Jogo"
+    },
+    {
+      "id": "ecras",
+      "name": "Página 2 · Ecrãs"
+    },
+    {
+      "id": "propostas",
+      "name": "Propostas anteriores"
+    }
+  ]
+}
