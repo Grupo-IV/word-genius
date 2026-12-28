@@ -3,3 +3,4 @@
 -r requirements.txt
 resvg-py==0.6.0
 pillow==13.0.0
+fonttools==4.69.1
