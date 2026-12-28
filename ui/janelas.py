@@ -7,9 +7,16 @@ do mapa e dos desafios.
 
 import pygame
 
-from jogo import config
+from jogo import config, desafios
 from ui import componentes as c
 from ui import recursos, tema
+
+_PAISAGEM = {"L": "reg_luanda", "B": "reg_bengo", "N": "reg_norte",
+             "S": "reg_sul", "M": "reg_malanje"}
+
+
+def _turnos(n: int) -> str:
+    return f"{n} turno" if n == 1 else f"{n} turnos"
 
 
 class Modal:
@@ -97,3 +104,56 @@ class Pausa(Modal):
                 tema.FREDOKA_BOLD, 36, tema.PRETO)
         self._linha_toggle(surf, self.som_rect, "ic_ouvir", "Som", self.app.som)
         self._linha_toggle(surf, self.mus_rect, "ic_musica", "Música", self.app.musica)
+
+
+class Entrada(Modal):
+    LARG = 660
+
+    def __init__(self, app):
+        self.rect = pygame.Rect((config.LARGURA - self.LARG) // 2, 143, self.LARG, 434)
+        super().__init__(app)
+
+    def construir(self):
+        y = self.rect.y + 230 + 28 + 58 + 24
+        larg = (self.LARG - 72 - 14) // 2
+        px = self.rect.x + 36
+        self.botoes = [
+            c.Botao((px, y, larg, 60), "Escolher outro caminho",
+                    self.app.fechar_modal, fundo=tema.BRANCO, cor_texto=tema.PRETO,
+                    borda=tema.PRETO, esp_borda=3, raio=32, tamanho=21),
+            c.Botao((px + larg + 14, y, larg, 60), "Começar desafio",
+                    self.app.comecar_desafio, fundo=tema.VERMELHO,
+                    cor_texto=tema.BRANCO, raio=32, tamanho=21),
+        ]
+
+    def desenhar_dialogo(self, surf):
+        no = self.app.alvo
+        reg = self.app.mapa.regiao(no)
+        info = tema.REGIOES[reg]
+        custo = self.app.mapa.custo(self.app.partida.pos, no) or 0
+
+        # moldura branca com imagem no topo
+        fundo = pygame.Surface(self.rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(fundo, tema.BRANCO, fundo.get_rect(), border_radius=34)
+        img = recursos.imagem_cobrir_arredondada(
+            _PAISAGEM[reg] + ".png", self.LARG, 230, 0,
+            cantos=(34, 34, 0, 0))
+        fundo.blit(img, (0, 0))
+        surf.blit(fundo, self.rect.topleft)
+
+        bx = self.rect.x + 36
+        c.texto(surf, info["nome"], (bx, self.rect.y + 230 + 28), tema.FREDOKA_BOLD,
+                40, tema.PRETO)
+        c.texto(surf, desafios.nome(no), (bx, self.rect.y + 230 + 28 + 50),
+                tema.NUNITO_BOLD, 25, tema.PRETO)
+
+        # etiqueta de custo
+        rotulo = _turnos(custo)
+        lw = recursos.fonte(tema.FREDOKA_BOLD, 25).size(rotulo)[0]
+        chip = pygame.Rect(0, 0, 24 + 28 + 10 + lw + 24, 58)
+        chip.topright = (self.rect.right - 36, self.rect.y + 230 + 28)
+        pygame.draw.rect(surf, tema.AMARELO_SUAVE, chip, border_radius=29)
+        ic = recursos.icone("ic_relogio", 28, tema.PRETO)
+        surf.blit(ic, ic.get_rect(midleft=(chip.x + 24, chip.centery)))
+        c.texto(surf, rotulo, (chip.x + 24 + 28 + 10, chip.centery),
+                tema.FREDOKA_BOLD, 25, tema.PRETO, ancora="midleft")

@@ -145,6 +145,13 @@ def main() -> None:
         inner, vb = inner_e_viewbox(b)
         rectangular(inner, vb, 960, f"{alvo}.png")
 
+    # Fundo do mapa (terreno + ligações estáticas; as ligações dinâmicas são
+    # desenhadas pelo jogo).
+    mapa = escolher(blocos, contem=['viewBox="0 0 1224 602"'])
+    inner, vb = inner_e_viewbox(mapa)
+    inner = inner.replace("{{ dAberto }}", "M0 0").replace("{{ dFeito }}", "M0 0")
+    rectangular(inner, vb, 1224, "mapa_fundo.png")
+
     # Estrela dos pontos (cor própria).
     estrela = ('M12 2.5L14.9 8.6L21.5 9.5L16.7 14.1L17.9 20.7L12 17.5'
                'L6.1 20.7L7.3 14.1L2.5 9.5L9.1 8.6Z')
