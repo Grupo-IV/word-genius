@@ -59,6 +59,9 @@ ERRO_CUSTA_TURNOS = 1          # cada erro custa 1 turno ao jogador
 ERROS_SEGUIDOS_PARA_RIVAL = 2  # 2 erros seguidos fazem o Kandengue perder 1 turno
 RIVAL_PERDE_TURNOS = 1
 
+# Modo demonstração: probabilidade de o Viajante falhar cada tentativa num desafio
+DEMO_ERRO = 0.15
+
 # ---------------------------------------------------------------------------
 # Caminhos
 # ---------------------------------------------------------------------------

@@ -26,6 +26,7 @@ _ECRAS = {
     "dicionario": ("ecras.dicionario", "Dicionario"),
     "progresso": ("ecras.progresso", "Progresso"),
     "nivel": ("ecras.nivel", "Nivel"),
+    "demo": ("ecras.demo", "Demo"),
 }
 
 _MODAIS = {
@@ -417,6 +418,6 @@ class App:
         surf.fill(tema.FUNDO)
         self.ecra.desenhar(surf)
         if not self.ecra.sem_barra:
-            p = self.partida
+            p = self.ecra.partida_visivel()
             self.barra.desenhar(surf, self.ecra.nav_ativo, p is not None,
                                 p.turnos if p else 0, p.pontos if p else 0)

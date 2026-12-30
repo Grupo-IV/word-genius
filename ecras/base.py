@@ -18,6 +18,10 @@ class Ecra:
     def construir(self):
         """Cria os botões e o estado do ecrã."""
 
+    def partida_visivel(self):
+        """Partida cujos turnos e pontos aparecem na barra."""
+        return self.app.partida
+
     def focaveis(self):
         return list(self.botoes)
 
