@@ -20,3 +20,6 @@ Thumbs.db
 
 # Saídas da verificação (capturas guardadas fora do repositório)
 /_capturas/
+
+# Gravação do jogo (temporária)
+gravacao.json

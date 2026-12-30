@@ -1,8 +1,8 @@
 """Gera as imagens PNG do jogo a partir dos desenhos SVG do protótipo.
 
-Lê ``docs/prototipo/Jogo.dc.html``, extrai os SVG das personagens, paisagens,
-logótipo e cena de viagem, e desenha-os em PNG com transparência para
-``recursos/imagens/``. Os ícones da interface são gerados em branco, para
+Lê ``docs/prototipo/Jogo.dc.html``, extrai os SVG das paisagens e do
+logótipo, e desenha-os em PNG com transparência para ``recursos/imagens/``.
+As personagens e as cenas são feitas por ``gerar_personagens.py``. Os ícones da interface são gerados em branco, para
 serem coloridos no jogo (BLEND_RGBA_MULT).
 
 Uso:
@@ -45,17 +45,6 @@ def inner_e_viewbox(bloco: str) -> tuple[str, str]:
     vb = re.search(r'viewBox="([^"]+)"', bloco).group(1)
     inner = bloco[bloco.index(">") + 1 : bloco.rindex("</svg>")]
     return inner, vb
-
-
-def circular(inner: str, vb: str, largura: int, nome: str) -> None:
-    x, y, w, h = (float(v) for v in vb.split())
-    cx, cy, r = x + w / 2, y + h / 2, min(w, h) / 2
-    svg = (
-        f'<svg {XMLNS} viewBox="{vb}" width="{w}" height="{h}">'
-        f'<defs><clipPath id="c"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath></defs>'
-        f'<g clip-path="url(#c)">{inner}</g></svg>'
-    )
-    gravar(nome, svg, largura)
 
 
 def rectangular(inner: str, vb: str, largura: int, nome: str) -> None:
@@ -103,38 +92,12 @@ def main() -> None:
     DESTINO.mkdir(parents=True, exist_ok=True)
     html = PROTOTIPO.read_text(encoding="utf-8")
     blocos = blocos_svg(html)
-    print("Personagens e cenas:")
+    print("Logótipo:")
 
     # Logótipo (desenha o próprio círculo preto; sem recorte).
     logo = escolher(blocos, contem=['viewBox="0 0 50 50"', "M10 13H40V33"])
     inner, vb = inner_e_viewbox(logo)
     rectangular(inner, vb, 150, "logo.png")
-
-    # Avatares circulares.
-    kota = escolher(blocos, contem=['viewBox="0 0 120 120"', 'aria-label="Kota"'])
-    inner, vb = inner_e_viewbox(kota)
-    circular(inner, vb, 360, "kota.png")
-
-    kand = escolher(blocos, contem=['viewBox="0 0 120 120"', 'aria-label="Kandengue"'])
-    inner, vb = inner_e_viewbox(kand)
-    circular(inner, vb, 360, "kandengue.png")
-
-    tu = escolher(blocos, contem=['viewBox="0 0 120 120"', "M60 20L72 48"])
-    inner, vb = inner_e_viewbox(tu)
-    circular(inner, vb, 180, "tu.png")
-
-    # Cena da viagem (Início) e cenas do Fim.
-    cena = escolher(blocos, contem=['viewBox="0 0 716 456"'])
-    inner, vb = inner_e_viewbox(cena)
-    rectangular(inner, vb, 1432, "inicio_cena.png")
-
-    vit = escolher(blocos, contem=["O Kota em Malanje"])
-    inner, vb = inner_e_viewbox(vit)
-    rectangular(inner, vb, 1240, "fim_vitoria.png")
-
-    der = escolher(blocos, contem=["O Kandengue em Malanje"])
-    inner, vb = inner_e_viewbox(der)
-    rectangular(inner, vb, 1240, "fim_derrota.png")
 
     # Paisagens das regiões (janela de entrada na paragem).
     print("Paisagens:")
@@ -144,13 +107,6 @@ def main() -> None:
         b = escolher(blocos, contem=['viewBox="0 0 320 180"', f'aria-label="{reg}"'])
         inner, vb = inner_e_viewbox(b)
         rectangular(inner, vb, 960, f"{alvo}.png")
-
-    # Fundo do mapa (terreno + ligações estáticas; as ligações dinâmicas são
-    # desenhadas pelo jogo).
-    mapa = escolher(blocos, contem=['viewBox="0 0 1224 602"'])
-    inner, vb = inner_e_viewbox(mapa)
-    inner = inner.replace("{{ dAberto }}", "M0 0").replace("{{ dFeito }}", "M0 0")
-    rectangular(inner, vb, 1224, "mapa_fundo.png")
 
     # Estrela dos pontos (cor própria).
     estrela = ('M12 2.5L14.9 8.6L21.5 9.5L16.7 14.1L17.9 20.7L12 17.5'

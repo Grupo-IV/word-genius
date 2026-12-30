@@ -18,12 +18,10 @@ FPS = 60
 # ---------------------------------------------------------------------------
 # Regras da partida
 # ---------------------------------------------------------------------------
-# Avanço do jogador (por decidir pelo grupo). O Kandengue só começa a andar
-# depois de o jogador gastar este número de turnos. 0 = sem avanço.
-AVANCO_JOGADOR = 0
-
-# O melhor caminho custa 7 turnos; o jogador perde se o Kandengue chegar antes.
-CUSTO_MELHOR_CAMINHO = 7
+# Avanço do jogador: o Kandengue só começa a andar depois de o jogador gastar
+# este número de turnos. 2 é a proposta do guia (7 dos 9 caminhos ganham sem
+# erros); com 0 só ganha quem fizer o melhor caminho sem errar.
+AVANCO_JOGADOR = 2
 
 # Pontos
 PONTOS_PRIMEIRA = 10   # certo à primeira
@@ -49,4 +47,5 @@ SONS = RECURSOS / "sons"
 
 MAPA_JSON = DADOS / "mapa.json"
 PALAVRAS_JSON = DADOS / "palavras.json"
-EXEMPLO_JSON = DADOS / "exemplo.json"
+ANGOLA_JSON = DADOS / "angola.json"
+PROVINCIAS_JSON = DADOS / "provincias.json"

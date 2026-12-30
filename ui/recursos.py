@@ -1,71 +1,97 @@
-"""Carregamento e cache de letras e imagens, e ajudas de desenho.
+"""Carregamento e cache de letras e imagens.
 
-Tudo é desenhado numa superfície fixa de 1280x720; o ``main`` trata de
-escalar para a janela sem deformar. Assim as medidas dos ecrãs são sempre
-as mesmas e os cliques acertam no sítio certo em qualquer tamanho.
+Os tamanhos pedidos são lógicos (ecrã de 1280x720). As letras e as imagens
+são criadas nos píxeis reais do monitor (ver ``ui/desenho.py``) e guardadas,
+para não repetir trabalho em cada fotograma.
 """
+
+from functools import lru_cache
 
 import pygame
 
 from jogo import config
+from ui import desenho
 
-_fontes: dict[tuple[str, int], pygame.font.Font] = {}
-_imagens: dict[str, pygame.Surface] = {}
-_icones: dict[tuple[str, int, tuple], pygame.Surface] = {}
-
-
-def fonte(ficheiro: str, tamanho: int) -> pygame.font.Font:
-    chave = (ficheiro, tamanho)
-    if chave not in _fontes:
-        _fontes[chave] = pygame.font.Font(str(config.LETRAS / ficheiro), tamanho)
-    return _fontes[chave]
+_originais: dict[str, pygame.Surface] = {}
 
 
-def imagem(nome: str) -> pygame.Surface:
-    if nome not in _imagens:
-        caminho = config.IMAGENS / nome
-        _imagens[nome] = pygame.image.load(str(caminho)).convert_alpha()
-    return _imagens[nome]
+class Fonte:
+    """Tipo de letra com medidas lógicas e desenho à escala do ecrã."""
+
+    def __init__(self, ficheiro: str, tamanho: int):
+        self._f = pygame.font.Font(str(config.LETRAS / ficheiro),
+                                   max(6, desenho.px(tamanho)))
+
+    def size(self, s) -> tuple[int, int]:
+        w, h = self._f.size(str(s))
+        return round(w / desenho.escala()), round(h / desenho.escala())
+
+    def render(self, s, _suave, cor) -> desenho.Superficie:
+        return desenho.Superficie(fis=self._f.render(str(s), True, cor))
 
 
-def icone(nome: str, tamanho: int, cor: tuple[int, int, int]) -> pygame.Surface:
+@lru_cache(maxsize=None)
+def fonte(ficheiro: str, tamanho: int) -> Fonte:
+    return Fonte(ficheiro, tamanho)
+
+
+@lru_cache(maxsize=800)
+def texto(ficheiro: str, tamanho: int, s: str, cor: tuple) -> desenho.Superficie:
+    return fonte(ficheiro, tamanho).render(s, True, cor)
+
+
+def _original(nome: str) -> pygame.Surface:
+    if nome not in _originais:
+        _originais[nome] = pygame.image.load(str(config.IMAGENS / nome)).convert_alpha()
+    return _originais[nome]
+
+
+@lru_cache(maxsize=200)
+def figura(nome: str, tamanho: tuple[int, int]) -> desenho.Superficie:
+    """Imagem reduzida para ``tamanho`` (lógico)."""
+    fis = pygame.transform.smoothscale(_original(nome),
+                                       (desenho.px(tamanho[0]), desenho.px(tamanho[1])))
+    return desenho.Superficie(tamanho, fis=fis)
+
+
+@lru_cache(maxsize=300)
+def icone(nome: str, tamanho: int, cor: tuple[int, int, int]) -> desenho.Superficie:
     """Devolve um ícone (PNG branco) escalado e pintado com ``cor``."""
-    chave = (nome, tamanho, tuple(cor))
-    if chave not in _icones:
-        base = imagem(nome if nome.endswith(".png") else f"{nome}.png")
-        esc = pygame.transform.smoothscale(base, (tamanho, tamanho))
-        pintado = esc.copy()
-        pintado.fill((*cor, 255), special_flags=pygame.BLEND_RGBA_MULT)
-        _icones[chave] = pintado
-    return _icones[chave]
+    lado = desenho.px(tamanho)
+    fis = pygame.transform.smoothscale(_original(f"{nome}.png"), (lado, lado))
+    fis.fill((*cor, 255), special_flags=pygame.BLEND_RGBA_MULT)
+    return desenho.Superficie((tamanho, tamanho), fis=fis)
 
 
-def cobrir(surf: pygame.Surface, largura: int, altura: int) -> pygame.Surface:
-    """Escala a imagem para cobrir (largura x altura), cortando o excesso."""
-    sw, sh = surf.get_size()
-    escala = max(largura / sw, altura / sh)
-    nw, nh = max(1, round(sw * escala)), max(1, round(sh * escala))
-    grande = pygame.transform.smoothscale(surf, (nw, nh))
-    x, y = (nw - largura) // 2, (nh - altura) // 2
-    return grande.subsurface((x, y, largura, altura)).copy()
-
-
-def arredondar(surf: pygame.Surface, raio: int, cantos: tuple | None = None) -> pygame.Surface:
-    """Arredonda os cantos de uma superfície (devolve uma cópia com alfa)."""
-    w, h = surf.get_size()
-    mascara = pygame.Surface((w, h), pygame.SRCALPHA)
-    if cantos is None:
-        pygame.draw.rect(mascara, (255, 255, 255, 255), (0, 0, w, h), border_radius=raio)
-    else:
-        te, td, be, bd = cantos
-        pygame.draw.rect(mascara, (255, 255, 255, 255), (0, 0, w, h),
-                         border_top_left_radius=te, border_top_right_radius=td,
-                         border_bottom_left_radius=be, border_bottom_right_radius=bd)
-    fora = surf.convert_alpha()
-    fora.blit(mascara, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+@lru_cache(maxsize=24)
+def imagem_cobrir_arredondada(nome: str, largura: int, altura: int, raio: int,
+                              cantos: tuple | None = None) -> desenho.Superficie:
+    """Imagem que cobre (largura x altura), cortada ao centro e arredondada."""
+    base = _original(nome)
+    w, h = desenho.px(largura), desenho.px(altura)
+    esc = max(w / base.get_width(), h / base.get_height())
+    grande = pygame.transform.smoothscale(
+        base, (max(w, round(base.get_width() * esc)), max(h, round(base.get_height() * esc))))
+    x, y = (grande.get_width() - w) // 2, (grande.get_height() - h) // 2
+    fora = desenho.Superficie((largura, altura), fis=grande.subsurface((x, y, w, h)).copy())
+    if raio or cantos:
+        te, td, be, bd = cantos or (raio,) * 4
+        mascara = desenho.Superficie((largura, altura))
+        desenho.rect(mascara, (255, 255, 255), (0, 0, largura, altura),
+                     border_top_left_radius=te, border_top_right_radius=td,
+                     border_bottom_left_radius=be, border_bottom_right_radius=bd)
+        fora.blit(mascara, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
     return fora
 
 
-def imagem_cobrir_arredondada(nome: str, largura: int, altura: int, raio: int,
-                              cantos: tuple | None = None) -> pygame.Surface:
-    return arredondar(cobrir(imagem(nome), largura, altura), raio, cantos)
+@desenho.ao_mudar_escala
+def limpar():
+    for cache in (fonte, texto, figura, icone, imagem_cobrir_arredondada):
+        cache.cache_clear()
+
+
+def precarregar():
+    """Lê as imagens uma a uma (usado pela abertura para não haver paragens)."""
+    for caminho in sorted(config.IMAGENS.glob("*.png")):
+        _original(caminho.name)
+        yield caminho.name

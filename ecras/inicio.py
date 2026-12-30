@@ -4,7 +4,7 @@ import pygame
 
 from ecras.base import Ecra
 from ui import componentes as c
-from ui import recursos, tema
+from ui import desenho, recursos, tema
 
 
 class Inicio(Ecra):
@@ -55,14 +55,14 @@ class Inicio(Ecra):
     def _zigzag(self, surf, x, y):
         for i in range(7):
             bx = x + i * 56
-            pygame.draw.polygon(surf, tema.DOURADO,
+            desenho.polygon(surf, tema.DOURADO,
                                 [(bx, y + 19), (bx + 14, y), (bx + 28, y + 19)])
-            pygame.draw.polygon(surf, tema.PRETO,
+            desenho.polygon(surf, tema.PRETO,
                                 [(bx + 28, y), (bx + 56, y), (bx + 42, y + 18)])
 
     def desenhar(self, surf):
         # painel esquerdo
-        pygame.draw.rect(surf, tema.VERMELHO, self.esq, border_radius=30)
+        desenho.rect(surf, tema.VERMELHO, self.esq, border_radius=30)
         px = self.esq.x + 40
         y = c.texto_multilinha(surf, "Word Genius Angola", (px, 136),
                                tema.FREDOKA_BOLD, 72, tema.BRANCO,
@@ -79,11 +79,11 @@ class Inicio(Ecra):
         # cartões
         for rect, ic, bg, fg, rot, _cb in self.cartoes:
             fundo = c.escurecer(tema.BRANCO, 0.94) if rect.collidepoint(c.RATO) else tema.BRANCO
-            pygame.draw.rect(surf, fundo, rect, border_radius=26)
+            desenho.rect(surf, fundo, rect, border_radius=26)
             total = 52 + 10 + 24
             sq_y = rect.centery - total // 2
             sq = pygame.Rect(rect.centerx - 26, sq_y, 52, 52)
-            pygame.draw.rect(surf, bg, sq, border_radius=16)
+            desenho.rect(surf, bg, sq, border_radius=16)
             icone = recursos.icone(ic, 30, fg)
             surf.blit(icone, icone.get_rect(center=sq.center))
             c.texto(surf, rot, (rect.centerx, sq.bottom + 10 + 12),

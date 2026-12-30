@@ -4,11 +4,9 @@ Jogo educativo em Python + Pygame para aprender palavras do kimbundu numa
 viagem pelo mapa. O jogador avança de paragem em paragem, resolve desafios de
 vocabulário e tenta chegar ao destino antes do Kandengue.
 
-Esta é a **Fase 1**: todo o frontend está construído e o jogo é jogável do
-início ao resultado, com vitória e derrota. A inteligência artificial (procura
-do melhor caminho, palavras cruzadas, regras do plural e previsão de erros)
-ainda não está implementada — os ecrãs usam dados de exemplo de
-`dados/exemplo.json` através de funções em `ia/`, marcadas com `# FASE 2`.
+O jogo está completo: começa com a abertura do Grupo 4, tem um mapa
+interactivo de Angola, quatro tipos de desafio com inteligência artificial,
+som e música, e guarda o progresso de cada jogador.
 
 ## Requisitos
 
@@ -30,15 +28,21 @@ py -m venv .venv
 .venv\Scripts\python.exe main.py
 ```
 
-A janela abre em 1280×720 e pode ser redimensionada sem distorcer o jogo.
+O jogo é desenhado à resolução do monitor, por isso fica nítido em qualquer
+tamanho de janela. Em **Definições**, «Imagem» tem três opções: *Automática*
+(baixa a resolução só se o computador não acompanhar), *Alta* e *Leve* (para
+computadores mais lentos).
 
 ### Controlos
 
 - **Rato** para clicar nos botões, paragens e opções dos desafios.
 - **Tab** / **Shift+Tab** para mover o foco entre botões; **Enter** para o
   ativar.
-- **Esc** fecha a janela aberta ou abre a pausa.
-- Nos desafios de escrever (palavras cruzadas, escolher o nome do jogador)
+- **Esc** fecha a janela aberta ou abre a pausa. **F11** liga o ecrã inteiro.
+- No **mapa**: roda do rato para aproximar, arrastar para mover, clicar numa
+  paragem para viajar.
+- Teclas **1** a **4** escolhem uma resposta nos cartões e no plural.
+- Nos desafios de escrever (palavras cruzadas, formar a palavra, nome do jogador)
   escreve-se com o teclado.
 
 ### Como se joga
@@ -53,6 +57,16 @@ A janela abre em 1280×720 e pode ser redimensionada sem distorcer o jogo.
    empate, ganha o jogador.
 6. No **resultado** vês o teu caminho, o melhor caminho e as palavras aprendidas.
 
+O Kandengue só parte depois de o jogador gastar 2 turnos.
+
+### Aprender
+
+- O Kota ensina cada palavra nova antes de a perguntar e explica cada erro.
+- Quando já conheces a palavra de um desafio, o jogo escolhe a que prevê que
+  podes errar, para a treinares.
+- No mapa, **Explorar** mostra a capital e uma curiosidade de cada província, e
+  **«Onde fica?»** é um jogo de dez perguntas para as encontrar.
+
 ## Testes
 
 Os testes das regras e da navegação correm sem abrir a janela:
@@ -64,14 +78,15 @@ Os testes das regras e da navegação correm sem abrir a janela:
 ## Estrutura
 
 ```
-main.py            arranque, janela e ciclo do jogo
-jogo/              regras da partida, desafios e configuração (sem Pygame)
-ia/                funções de exemplo para a Fase 2 (A*, cruzadas, plural, previsão)
+main.py            arranque, janela, resolução e ciclo do jogo
+jogo/              regras da partida, desafios, províncias e gravação (sem Pygame)
+ia/                A*, palavras cruzadas (CSP), regras do plural e previsão de erros
 ecras/             um ficheiro por ecrã
-ui/                tema, componentes, barra superior e janelas
-dados/             mapa, palavras e dados de exemplo (JSON)
-recursos/          imagens, letras (tipos de letra) e sons
-testes/            testes das regras e da navegação
+ui/                desenho, tema, componentes, mapa, som, barra e janelas
+dados/             paragens, palavras, províncias e fronteiras (JSON)
+recursos/          imagens, tipos de letra e sons
+ferramentas/       geram as imagens, os sons e as fronteiras (não são precisas para jogar)
+testes/            regras, IA, navegação e partidas completas jogadas com cliques
 docs/              guia do jogo e protótipo de referência
 ```
 
@@ -79,15 +94,20 @@ docs/              guia do jogo e protótipo de referência
 
 As regras ajustáveis estão em `jogo/config.py`. Em particular,
 `AVANCO_JOGADOR` controla quantos turnos o jogador anda antes de o Kandengue
-começar a mexer-se (está a 0, por decidir pelo grupo).
+começar a mexer-se (2, a proposta do guia).
 
-## O que falta para a Fase 2
+O progresso fica em `%LOCALAPPDATA%\WordGeniusAngola\gravacao.json`. Apagar esse
+ficheiro recomeça tudo do zero.
 
-As funções em `ia/` devolvem dados de exemplo e devem ser substituídas por:
+## O que falta
 
-- `ia/astar.py` — procura do melhor caminho no mapa (A*).
-- `ia/csp.py` — preenchimento das palavras cruzadas (CSP).
-- `ia/regras.py` — regras do plural do kimbundu.
-- `ia/previsao.py` — previsão das palavras que o jogador tende a errar.
+- Rever as cinco palavras com um falante de kimbundu.
+- Gravar os sons das palavras: basta pôr `muxima.ogg` (ou `.wav`), etc., em
+  `recursos/sons/palavras/` para o botão «Ouvir» funcionar.
 
-Fica também para a Fase 2 a gravação do progresso em ficheiro.
+## Fontes
+
+- Fronteiras: [Natural Earth](https://www.naturalearthdata.com), domínio público.
+  O mapa usa as 18 províncias anteriores à divisão administrativa de 2024.
+- Personagens e cenas: originais, desenhadas por `ferramentas/gerar_personagens.py`.
+- Sons e música: sintetizados por `ferramentas/gerar_sons.py`.

@@ -2,17 +2,22 @@
   "partida": "A",
   "chegada": "K",
   "paragens": {
-    "A": { "pos": [130, 290], "regiao": "L" },
-    "B": { "pos": [270, 170], "regiao": "B" },
-    "C": { "pos": [290, 430], "regiao": "S" },
-    "D": { "pos": [450, 130], "regiao": "B" },
-    "E": { "pos": [500, 300], "regiao": "N" },
-    "F": { "pos": [470, 480], "regiao": "S" },
-    "G": { "pos": [700, 220], "regiao": "N" },
-    "H": { "pos": [740, 430], "regiao": "S" },
-    "I": { "pos": [900, 140], "regiao": "M" },
-    "J": { "pos": [930, 330], "regiao": "M" },
-    "K": { "pos": [1110, 240], "regiao": "M" }
+    "A": { "nome": "Luanda", "nome_em_cima": true, "pos": [13.24, -8.84], "regiao": "L" },
+    "B": { "nome": "Caxito", "nome_em_cima": true, "pos": [13.66, -8.58], "regiao": "B" },
+    "C": { "nome": "Porto Amboim", "pos": [13.77, -10.72], "regiao": "S" },
+    "D": { "nome": "Nambuangongo", "nome_em_cima": true, "pos": [14.20, -8.02], "regiao": "B" },
+    "E": { "nome": "N'dalatando", "pos": [14.91, -9.30], "regiao": "N" },
+    "F": { "nome": "Gabela", "pos": [14.37, -10.85], "regiao": "S" },
+    "G": { "nome": "Camabatela", "nome_em_cima": true, "pos": [15.37, -8.19], "regiao": "N" },
+    "H": { "nome": "Quibala", "pos": [14.98, -10.73], "regiao": "S" },
+    "I": { "nome": "Kalandula", "nome_em_cima": true, "pos": [16.00, -9.09], "regiao": "M" },
+    "J": { "nome": "Cacuso", "pos": [15.75, -9.42], "regiao": "M" },
+    "K": { "nome": "Malanje", "pos": [16.34, -9.54], "regiao": "M" }
+  },
+  "curvas": {
+    "AB": 0.12, "AC": -0.16, "BD": -0.14, "BE": 0.12, "CE": 0.14, "CF": -0.12,
+    "DG": -0.12, "EG": 0.05, "EH": -0.10, "FH": -0.12, "GI": -0.16, "GJ": 0.06,
+    "HJ": 0.14, "IK": -0.18, "JK": 0.16
   },
   "ligacoes": {
     "A": { "B": 1, "C": 2 },

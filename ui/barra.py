@@ -5,29 +5,35 @@ import pygame
 
 from jogo import config
 from ui import componentes as c
-from ui import recursos, tema
+from ui import desenho, recursos, tema
 
 FAIXA_ALTURA = 14
 CABECALHO_ALTURA = 72
 ALTURA = FAIXA_ALTURA + CABECALHO_ALTURA  # 86
 
-_faixa_surf: pygame.Surface | None = None
+_faixa_surf: desenho.Superficie | None = None
 
 NAV = ["Início", "Mapa", "Dicionário", "Progresso"]
 
 
-def _faixa() -> pygame.Surface:
+def _faixa() -> desenho.Superficie:
     global _faixa_surf
     if _faixa_surf is None:
-        s = pygame.Surface((config.LARGURA, FAIXA_ALTURA))
+        s = desenho.Superficie((config.LARGURA, FAIXA_ALTURA), opaca=True)
         s.fill(tema.PRETO)
         for x in range(0, config.LARGURA, 80):
-            pygame.draw.polygon(s, tema.DOURADO, [(x, 14), (x + 10, 2), (x + 20, 14)])
-            pygame.draw.polygon(s, tema.CREME, [(x + 20, 2), (x + 40, 2), (x + 30, 13)])
-            pygame.draw.polygon(s, tema.VERMELHO, [(x + 40, 14), (x + 50, 2), (x + 60, 14)])
-            pygame.draw.polygon(s, tema.CREME, [(x + 60, 2), (x + 80, 2), (x + 70, 13)])
+            desenho.polygon(s, tema.DOURADO, [(x, 14), (x + 10, 2), (x + 20, 14)])
+            desenho.polygon(s, tema.CREME, [(x + 20, 2), (x + 40, 2), (x + 30, 13)])
+            desenho.polygon(s, tema.VERMELHO, [(x + 40, 14), (x + 50, 2), (x + 60, 14)])
+            desenho.polygon(s, tema.CREME, [(x + 60, 2), (x + 80, 2), (x + 70, 13)])
         _faixa_surf = s
     return _faixa_surf
+
+
+@desenho.ao_mudar_escala
+def _limpar():
+    global _faixa_surf
+    _faixa_surf = None
 
 
 class Barra:
@@ -57,7 +63,7 @@ class Barra:
             b.rect.x = x
             x += b.rect.width + 2
 
-    def actualizar(self, ativo: str, mapa_ok: bool):
+    def actualizar(self, ativo: str):
         callmap = {
             "Início": self.cb.get("inicio"),
             "Mapa": self.cb.get("mapa"),
@@ -69,8 +75,6 @@ class Barra:
             activo = rotulo == ativo
             b.fundo = tema.DOURADO if activo else None
             b.cor_texto = tema.PRETO if activo else tema.BRANCO
-            b.inativo = (rotulo == "Mapa" and not mapa_ok)
-            b.estilo_inativo = "opaco"
 
     def botoes(self) -> list[c.Botao]:
         return [*self.botoes_nav.values(), self.btn_def]
@@ -82,14 +86,12 @@ class Barra:
                 tratado = True
         return tratado
 
-    def desenhar(self, surf, ativo: str, tem_jogo: bool, turnos: int, pontos: int,
-                 mapa_ok: bool = False):
-        self.actualizar(ativo, mapa_ok)
+    def desenhar(self, surf, ativo: str, tem_jogo: bool, turnos: int, pontos: int):
+        self.actualizar(ativo)
         surf.blit(_faixa(), (0, 0))
 
         # logótipo + título
-        logo = recursos.imagem("logo.png")
-        logo = pygame.transform.smoothscale(logo, (50, 50))
+        logo = recursos.figura("logo.png", (50, 50))
         surf.blit(logo, (28, 14 + (72 - 50) // 2))
         c.texto(surf, "Word Genius Angola", (90, 14 + 36),
                 tema.FREDOKA_SEMI, 21, tema.PRETO, ancora="midleft")
@@ -99,7 +101,7 @@ class Barra:
         ultimo = list(self.botoes_nav.values())[-1]
         cont = pygame.Rect(primeiro.rect.left - 5, 14 + (72 - 54) // 2,
                            ultimo.rect.right - primeiro.rect.left + 10, 54)
-        pygame.draw.rect(surf, tema.PRETO, cont, border_radius=28)
+        desenho.rect(surf, tema.PRETO, cont, border_radius=28)
         for b in self.botoes_nav.values():
             b.desenhar(surf)
 
@@ -116,10 +118,10 @@ class Barra:
         img_val = recursos.fonte(tema.FREDOKA_BOLD, 22).render(str(valor), True, tema.PRETO)
         larg = 16 + 22 + 8 + img_rot.get_width() + 8 + img_val.get_width() + 16
         rect = pygame.Rect(direita - larg, cy - 24, larg, 48)
-        pygame.draw.rect(surf, tema.BRANCO, rect, border_radius=24)
+        desenho.rect(surf, tema.BRANCO, rect, border_radius=24)
         x = rect.left + 16
         if usar_estrela:
-            ic = pygame.transform.smoothscale(recursos.imagem("estrela.png"), (22, 22))
+            ic = recursos.figura("estrela.png", (22, 22))
         else:
             ic = recursos.icone(icone, 22, tema.PRETO)
         surf.blit(ic, ic.get_rect(midleft=(x, cy)))

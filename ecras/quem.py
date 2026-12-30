@@ -6,19 +6,14 @@ import pygame
 
 from ecras.base import Ecra
 from ui import componentes as c
-from ui import recursos, tema
+from ui import desenho, recursos, tema
 
-CORES = [(tema.VERMELHO, tema.BRANCO), (tema.DOURADO, tema.PRETO),
-         (tema.VERDE, tema.BRANCO), (tema.AZUL, tema.BRANCO), (tema.PRETO, tema.BRANCO)]
+N_AVATARES = 5
 
 
-def desenhar_avatar(surf, centro, raio, bg, fg):
-    pygame.draw.circle(surf, bg, centro, raio)
-    cx, cy = centro
-    pygame.draw.circle(surf, fg, (cx, cy - raio * 0.17), raio * 0.32)
-    corpo = pygame.Rect(0, 0, raio * 1.5, raio * 1.1)
-    corpo.midtop = (cx, cy + raio * 0.05)
-    pygame.draw.ellipse(surf, fg, corpo)
+def avatar(jogador: int) -> str:
+    """Imagem do retrato de um jogador."""
+    return f"jogador_{jogador % N_AVATARES}.png"
 
 
 class Quem(Ecra):
@@ -44,7 +39,7 @@ class Quem(Ecra):
             c.Botao((0, 628, 200, 66), "Voltar", lambda: self.app.ir("inicio"),
                     fundo=tema.BRANCO, cor_texto=tema.PRETO, borda=tema.PRETO,
                     esp_borda=3, raio=32, tamanho=23),
-            c.Botao((0, 628, 260, 66), "Começar", self.app.novo_jogo,
+            c.Botao((0, 628, 260, 66), "Começar", self.app.comecar_viagem,
                     fundo=tema.VERMELHO, cor_texto=tema.BRANCO, icone="ic_play",
                     raio=32, tamanho=23),
         ]
@@ -92,16 +87,16 @@ class Quem(Ecra):
             x, y = self._pos(i)
             rect = pygame.Rect(x, y, 264, 216)
             sel = i == self.app.sel
-            pygame.draw.rect(surf, tema.BRANCO, rect, border_radius=26)
+            desenho.rect(surf, tema.BRANCO, rect, border_radius=26)
             if sel:
-                pygame.draw.rect(surf, tema.PRETO, rect, width=5, border_radius=26)
-            bg, fg = CORES[i % 5]
-            desenhar_avatar(surf, (rect.centerx, y + 86), 42, bg, fg)
+                desenho.rect(surf, tema.PRETO, rect, width=5, border_radius=26)
+            fig = recursos.figura(avatar(i), (112, 112))
+            surf.blit(fig, fig.get_rect(center=(rect.centerx, y + 84)))
             c.texto(surf, nome, (rect.centerx, y + 158), tema.FREDOKA_SEMI, 23,
                     tema.PRETO, ancora="midtop")
             if sel:
                 badge = (rect.right - 30, y + 30)
-                pygame.draw.circle(surf, tema.VERDE, badge, 18)
+                desenho.circle(surf, tema.VERDE, badge, 18)
                 ic = recursos.icone("ic_certo", 22, tema.BRANCO)
                 surf.blit(ic, ic.get_rect(center=badge))
 
@@ -121,31 +116,30 @@ class Quem(Ecra):
             b.desenhar(surf)
 
     def _cartao_novo(self, surf, rect):
-        # contorno tracejado simples
-        pygame.draw.rect(surf, tema.CINZA, rect, width=4, border_radius=26)
-        desenhar_avatar_sq = None
+        # contorno simples
+        desenho.rect(surf, tema.CINZA, rect, width=4, border_radius=26)
         cx = rect.centerx
         sq = (cx, rect.y + 86)
-        pygame.draw.circle(surf, tema.PRETO, sq, 42)
+        desenho.circle(surf, tema.PRETO, sq, 42)
         ic = recursos.icone("ic_mais", 44, tema.BRANCO)
         surf.blit(ic, ic.get_rect(center=sq))
         c.texto(surf, "Novo jogador", (cx, rect.y + 158), tema.FREDOKA_SEMI, 23,
                 tema.PRETO, ancora="midtop")
 
     def _caixa_alcunha(self, surf, rect):
-        pygame.draw.rect(surf, tema.BRANCO, rect, border_radius=26)
-        pygame.draw.rect(surf, tema.DOURADO, rect, width=5, border_radius=26)
+        desenho.rect(surf, tema.BRANCO, rect, border_radius=26)
+        desenho.rect(surf, tema.DOURADO, rect, width=5, border_radius=26)
         c.texto(surf, "Alcunha", (rect.x + 18, rect.y + 24), tema.FREDOKA_SEMI, 21,
                 tema.PRETO)
         campo = pygame.Rect(rect.x + 18, rect.y + 58, rect.width - 36, 52)
-        pygame.draw.rect(surf, tema.BRANCO, campo, border_radius=16)
-        pygame.draw.rect(surf, tema.PRETO, campo, width=3, border_radius=16)
+        desenho.rect(surf, tema.BRANCO, campo, border_radius=16)
+        desenho.rect(surf, tema.PRETO, campo, width=3, border_radius=16)
         texto = self.app.alcunha + ("|" if (pygame.time.get_ticks() // 500) % 2 else "")
         c.texto(surf, texto, (campo.x + 14, campo.centery), tema.NUNITO_BOLD, 21,
                 tema.PRETO, ancora="midleft")
         conf = pygame.Rect(rect.x + 18, rect.bottom - 68, rect.width - 36, 50)
         ativo = bool(self.app.alcunha.strip())
-        pygame.draw.rect(surf, tema.VERDE if ativo else tema.BEGE_BOTAO, conf,
+        desenho.rect(surf, tema.VERDE if ativo else tema.BEGE_BOTAO, conf,
                          border_radius=25)
         ic = recursos.icone("ic_certo", 28, tema.BRANCO if ativo else tema.BEGE_TEXTO)
         surf.blit(ic, ic.get_rect(center=conf.center))

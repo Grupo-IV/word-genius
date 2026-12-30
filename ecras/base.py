@@ -5,7 +5,8 @@ from ui import componentes as c
 
 
 class Ecra:
-    nav_ativo = None  # "Início" | "Mapa" | "Dicionário" | "Progresso" | None
+    nav_ativo = None   # "Início" | "Mapa" | "Dicionário" | "Progresso" | None
+    sem_barra = False  # True: ocupa o ecrã todo, sem a barra superior
 
     def __init__(self, app):
         self.app = app
@@ -23,11 +24,15 @@ class Ecra:
     def actualizar_foco(self):
         self.foco.definir(self.focaveis())
 
+    def actualizar(self, dt):
+        """Avança as animações (``dt`` em segundos)."""
+
     def tratar_evento(self, ev, pos):
         if self.foco.tratar_evento(ev):
             return
-        for b in self.botoes:
-            b.clicado(ev, pos)
+        for b in list(self.botoes):
+            if b.clicado(ev, pos):
+                return
 
     def desenhar(self, surf):
         for b in self.botoes:

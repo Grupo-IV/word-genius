@@ -6,7 +6,7 @@ from ecras.base import Ecra
 from ia import astar
 from jogo import desafios
 from ui import componentes as c
-from ui import recursos, tema
+from ui import desenho, recursos, tema
 
 
 def chip_palavra(surf, x, y, palavra, significado, bg):
@@ -14,7 +14,7 @@ def chip_palavra(surf, x, y, palavra, significado, bg):
     sw = recursos.fonte(tema.NUNITO_BOLD, 19).size(significado)[0]
     larg = 16 + pw + 6 + sw + 16
     rect = pygame.Rect(x, y, larg, 36)
-    pygame.draw.rect(surf, bg, rect, border_radius=18)
+    desenho.rect(surf, bg, rect, border_radius=18)
     c.texto(surf, palavra, (x + 16, rect.centery), tema.FREDOKA_BOLD, 21, tema.PRETO,
             ancora="midleft")
     c.texto(surf, significado, (x + 16 + pw + 6, rect.centery), tema.NUNITO_BOLD, 19,
@@ -69,13 +69,13 @@ class Resultado(Ecra):
         for reg, custo in itens:
             if custo is not None:
                 trilho = pygame.Rect(x - 74, cy - 4, 74, 8)
-                pygame.draw.rect(surf, tema.CINZA_CLARO, trilho)
+                desenho.rect(surf, tema.CINZA_CLARO, trilho)
                 badge = (trilho.x + 37, cy)
-                pygame.draw.circle(surf, tema.BRANCO, badge, 15)
-                pygame.draw.circle(surf, tema.PRETO, badge, 15, 3)
+                desenho.circle(surf, tema.BRANCO, badge, 15)
+                desenho.circle(surf, tema.PRETO, badge, 15, 3)
                 c.texto(surf, custo, badge, tema.FREDOKA_BOLD, 17, tema.PRETO,
                         ancora="center")
-            pygame.draw.circle(surf, reg["bg"], (x + 27, cy), 27)
+            desenho.circle(surf, reg["bg"], (x + 27, cy), 27)
             ic = recursos.icone(reg["icone"], 33, reg["fg"])
             surf.blit(ic, ic.get_rect(center=(x + 27, cy)))
             x += 54 + 74
@@ -83,10 +83,9 @@ class Resultado(Ecra):
     def desenhar(self, surf):
         p = self.app.partida
         # topo: pontos + aprendidas + rever
-        topo = pygame.Rect(28, 98, 1224, 300)
         pontos = pygame.Rect(28, 98, 290, 300)
-        pygame.draw.rect(surf, tema.PRETO, pontos, border_radius=26)
-        est = pygame.transform.smoothscale(recursos.imagem("estrela.png"), (46, 46))
+        desenho.rect(surf, tema.PRETO, pontos, border_radius=26)
+        est = recursos.figura("estrela.png", (46, 46))
         surf.blit(est, est.get_rect(center=(pontos.centerx, pontos.y + 70)))
         c.texto(surf, p.pontos, (pontos.centerx, pontos.centery + 10), tema.FREDOKA_BOLD,
                 92, tema.DOURADO, ancora="center")
@@ -104,7 +103,7 @@ class Resultado(Ecra):
 
         # caminhos
         cam = pygame.Rect(28, 412, 1224, 170)
-        pygame.draw.rect(surf, tema.BRANCO, cam, border_radius=26)
+        desenho.rect(surf, tema.BRANCO, cam, border_radius=26)
         c.texto(surf, f"O teu caminho: {p.custo_caminho()} turnos", (cam.x + 30, cam.y + 30),
                 tema.FREDOKA_SEMI, 23, tema.PRETO, ancora="midleft")
         if p.erros:
@@ -112,8 +111,8 @@ class Resultado(Ecra):
             c.texto(surf, f"Perdeste {p.erros} {s}", (cam.x + 30, cam.y + 52),
                     tema.NUNITO_BOLD, 18, tema.VERMELHO_ESCURO, ancora="midleft")
         self._rota(surf, p.caminho, cam.right - 30, cam.y + 42)
-        pygame.draw.rect(surf, tema.BEGE_LINHA2, (cam.x + 20, cam.centery, cam.width - 40, 2))
-        c.texto(surf, "Melhor caminho: 7 turnos", (cam.x + 30, cam.bottom - 40),
+        desenho.rect(surf, tema.BEGE_LINHA2, (cam.x + 20, cam.centery, cam.width - 40, 2))
+        c.texto(surf, f"Melhor caminho: {p.custo_melhor} turnos", (cam.x + 30, cam.bottom - 40),
                 tema.FREDOKA_SEMI, 23, tema.PRETO, ancora="midleft")
         self._rota(surf, astar.melhor_caminho(self.app.mapa), cam.right - 30,
                    cam.bottom - 40)
@@ -122,7 +121,7 @@ class Resultado(Ecra):
             b.desenhar(surf)
 
     def _painel_palavras(self, surf, rect, titulo, cor_titulo, icone, bg, chips):
-        pygame.draw.rect(surf, tema.BRANCO, rect, border_radius=26)
+        desenho.rect(surf, tema.BRANCO, rect, border_radius=26)
         ic = recursos.icone(icone, 30, cor_titulo)
         surf.blit(ic, (rect.x + 24, rect.y + 24))
         c.texto(surf, titulo, (rect.x + 24 + 42, rect.y + 24 + 15), tema.FREDOKA_SEMI,

@@ -2,7 +2,9 @@
 
 import pygame
 
-from ui import recursos, tema
+from ui import desenho, recursos, tema
+
+AO_CLICAR = None  # chamada em cada clique num botão (som)
 
 # Posição do rato em coordenadas virtuais (1280x720), actualizada pelo main.
 RATO = (0, 0)
@@ -21,7 +23,7 @@ def escurecer(cor: tuple[int, int, int], fator: float) -> tuple[int, int, int]:
 # Texto
 # ---------------------------------------------------------------------------
 def texto(surf, s, pos, ficheiro, tamanho, cor, *, ancora="topleft"):
-    img = recursos.fonte(ficheiro, tamanho).render(str(s), True, cor)
+    img = recursos.texto(ficheiro, tamanho, str(s), tuple(cor))
     rect = img.get_rect(**{ancora: pos})
     surf.blit(img, rect)
     return rect
@@ -44,11 +46,10 @@ def quebrar(s: str, ficheiro: str, tamanho: int, largura_max: int) -> list[str]:
 
 def texto_multilinha(surf, s, pos, ficheiro, tamanho, cor, largura_max,
                      *, entrelinha=1.3, centrado=False):
-    fonte = recursos.fonte(ficheiro, tamanho)
     altura = int(tamanho * entrelinha)
     x, y = pos
     for linha in quebrar(s, ficheiro, tamanho, largura_max):
-        img = fonte.render(linha, True, cor)
+        img = recursos.texto(ficheiro, tamanho, linha, tuple(cor))
         rect = img.get_rect(midtop=(x, y)) if centrado else img.get_rect(topleft=(x, y))
         surf.blit(img, rect)
         y += altura
@@ -98,13 +99,14 @@ class Botao:
             premido = self._premido
             self._premido = False
             if premido and self.rect.collidepoint(pos):
-                if self.ao_clicar:
-                    self.ao_clicar()
+                self.activar()
                 return True
         return False
 
     def activar(self):
         if not self.inativo and self.ao_clicar:
+            if AO_CLICAR:
+                AO_CLICAR()
             self.ao_clicar()
 
     # -- desenho --
@@ -119,35 +121,33 @@ class Botao:
                 borda = tema.CINZA_BORDA if self.esp_borda else None
             elif self.estilo_inativo == "opaco":
                 pass
-            else:  # "dim": desenha mais apagado
-                veu = pygame.Surface(self.rect.size, pygame.SRCALPHA)
         elif fundo is not None and self._premido and self._sob_rato():
             fundo = escurecer(fundo, 0.88)
         elif fundo is not None and self._sob_rato():
             fundo = escurecer(fundo, 0.94)
 
         if fundo is not None:
-            pygame.draw.rect(surf, fundo, self.rect, border_radius=self.raio)
+            desenho.rect(surf, fundo, self.rect, border_radius=self.raio)
         if borda is not None and esp:
-            pygame.draw.rect(surf, borda, self.rect, width=esp, border_radius=self.raio)
+            desenho.rect(surf, borda, self.rect, width=esp, border_radius=self.raio)
 
         self._desenhar_conteudo(surf, cor_texto)
 
         if self.inativo and self.estilo_inativo == "dim":
-            veu = pygame.Surface(self.rect.size, pygame.SRCALPHA)
+            veu = desenho.Superficie(self.rect.size)
             veu.fill((*tema.FUNDO, 140))
             surf.blit(veu, self.rect.topleft)
 
         if self.focado and not self.inativo:
             anel = self.rect.inflate(8, 8)
-            pygame.draw.rect(surf, tema.FOCO, anel, width=4,
+            desenho.rect(surf, tema.FOCO, anel, width=4,
                              border_radius=self.raio + 4)
 
     def _desenhar_conteudo(self, surf, cor_texto):
         img_texto = None
         if self.rotulo:
-            img_texto = recursos.fonte(self.ficheiro, self.tamanho).render(
-                self.rotulo, True, cor_texto)
+            img_texto = recursos.texto(self.ficheiro, self.tamanho, self.rotulo,
+                                       tuple(cor_texto))
         img_icone = None
         if self.icone:
             cor = tema.BEGE_TEXTO if (self.inativo and self.estilo_inativo == "bt") else self.cor_icone
@@ -188,7 +188,6 @@ class GestorFoco:
             if not ativos:
                 return True
             passo = -1 if (ev.mod & pygame.KMOD_SHIFT) else 1
-            atual = ativos[0] if self.indice < 0 else None
             # avança na lista completa, saltando inactivos
             n = len(self.botoes)
             if self.indice < 0:

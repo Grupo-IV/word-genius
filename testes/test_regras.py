@@ -84,15 +84,26 @@ class TestVitoriaDerrota(unittest.TestCase):
         self.assertEqual(p.pontos, config.BONUS_CHEGADA)
 
     def test_kandengue_primeiro_quando_passa_de_7(self):
-        p = Partida(self.mapa)
-        p.gastar(8)
+        p = Partida(self.mapa, avanco=0)
+        p.gastar(7)
+        self.assertFalse(p.rival_primeiro)
+        p.gastar(1)
+        self.assertTrue(p.rival_primeiro)
+
+    def test_avanco_atrasa_a_partida_do_kandengue(self):
+        p = Partida(self.mapa, avanco=2)
+        p.gastar(2)
+        self.assertEqual(p.progresso_kandengue(), 0)
+        p.gastar(7)
+        self.assertFalse(p.rival_primeiro)
+        p.gastar(1)
         self.assertTrue(p.rival_primeiro)
 
     def test_partida_completa_sem_erros_ganha_com_70(self):
         p = Partida(self.mapa)
         for destino in ["C", "E", "G", "J", "K"]:
             p.avancar(destino)
-            p.acertar(desafios.palavras_do_no(destino), 0, 0)
+            p.acertar(desafios.palavras_do_desafio(desafios.spec(destino)), 0, 0)
         self.assertEqual(p.turnos, 7)
         self.assertTrue(p.terminar())
         self.assertTrue(p.ganhou)
@@ -123,11 +134,11 @@ class TestDesafios(unittest.TestCase):
         self.assertEqual(desafios.spec("K")["certa"], "coisa")
 
     def test_mensagem_de_erro_do_plural_mostra_resposta(self):
-        msg = desafios.mensagem_erro("H")
+        msg = desafios.mensagem_erro(desafios.spec("H"))
         self.assertIn("atu", msg)
 
     def test_palavras_descobertas_nas_cruzadas(self):
-        self.assertEqual(set(desafios.palavras_do_no("G")),
+        self.assertEqual(set(desafios.palavras_do_desafio(desafios.spec("G"))),
                          {"muxima", "menya", "kima", "kamba"})
 
 

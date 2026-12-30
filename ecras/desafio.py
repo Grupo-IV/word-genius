@@ -6,24 +6,25 @@ import random
 import pygame
 
 from ecras.base import Ecra
-from ia import csp
 from jogo import desafios
 from ui import componentes as c
-from ui import recursos, tema
+from ui import desenho, recursos, tema
+from ui.janelas import _balao
 
-LETRAS_FORMA = ["A", "X", "M", "I"]   # índices das letras soltas
-FORMA_CERTA = [1, 3, 2, 0]            # ordem correcta (X, I, M, A)
+TECLAS = {getattr(pygame, f"K_{n}"): n - 1 for n in range(1, 5)}
+TECLAS |= {getattr(pygame, f"K_KP{n}"): n - 1 for n in range(1, 5)}
 
 
 class Desafio(Ecra):
     nav_ativo = "Mapa"
 
     def construir(self):
-        self.no = self.app.partida.pos
-        self.tipo = desafios.tipo(self.no)
-        self.spec = desafios.spec(self.no)
-        self.tentativas = 0
-        self.pistas = 0
+        # Tudo o que muda fica em ``desafio["extra"]``, que é gravado com a partida
+        self.desafio = self.app.partida.desafio
+        self.extra = self.desafio["extra"]
+        self.no = self.desafio["no"]
+        self.spec = self.desafio["spec"]
+        self.tipo = self.spec["tipo"]
         self.botoes = []
         getattr(self, f"_construir_{self.tipo}")()
 
@@ -31,10 +32,10 @@ class Desafio(Ecra):
     # Correcção comum
     # ===================================================================
     def _acertar(self):
-        self.app.responder_certo(self.no, self.tentativas, self.pistas)
+        self.app.responder_certo(self.no, self.desafio["tentativas"], self.desafio["pistas"])
 
     def _errar(self, palavras, mensagem):
-        self.tentativas += 1
+        self.desafio["tentativas"] += 1
         self.app.responder_errado(self.no, palavras, mensagem)
 
     def _pista_btn(self, x, y, inativo):
@@ -44,7 +45,11 @@ class Desafio(Ecra):
                        inativo=inativo, estilo_inativo="bt")
 
     def pista(self):
+        antes = self.desafio["pistas"]
         getattr(self, f"_pista_{self.tipo}")()
+        if self.desafio["pistas"] > antes:
+            self.app.audio.tocar("pista")
+            self.app.gravar()
 
     # ===================================================================
     # Cabeçalho
@@ -53,11 +58,12 @@ class Desafio(Ecra):
         c.texto(surf, desafios.nome(self.no), (28, 120), tema.FREDOKA_BOLD, 34,
                 tema.PRETO, ancora="midleft")
         reg = tema.REGIOES[self.app.mapa.regiao(self.no)]
-        rot = reg["nome"]
+        nome = self.app.mapa.nome(self.no)
+        rot = nome if nome == reg["nome"] else f"{nome} · {reg['nome']}"
         w = recursos.fonte(tema.NUNITO_XBOLD, 18).size(rot)[0] + 40
         chip = pygame.Rect(0, 0, w, 40)
         chip.midright = (1252, 120)
-        pygame.draw.rect(surf, reg["bg"], chip, border_radius=20)
+        desenho.rect(surf, reg["bg"], chip, border_radius=20)
         c.texto(surf, rot, chip.center, tema.NUNITO_XBOLD, 18, reg["fg"],
                 ancora="center")
 
@@ -74,11 +80,26 @@ class Desafio(Ecra):
     # ===================================================================
     # CARTÕES
     # ===================================================================
+    def _baralhar(self):
+        self.ordem = self.extra.setdefault(
+            "ordem", random.sample(self.spec["opcoes"], len(self.spec["opcoes"])))
+        self.errada = self.extra.setdefault("errada", [])
+
+    def _opcao_escolhida(self, ev, pos):
+        """Opção clicada ou escolhida com as teclas 1 a 4, se ainda contar."""
+        i = None
+        if ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+            i = next((i for i, r in enumerate(self.op_rects) if r.collidepoint(pos)), None)
+        elif ev.type == pygame.KEYDOWN:
+            i = TECLAS.get(ev.key)
+        if i is None or i >= len(self.ordem):
+            return None
+        op = self.ordem[i]
+        return None if op in self.errada or op in self.extra.get("fora", ()) else op
+
     def _construir_cartoes(self):
-        self.ordem = list(self.spec["opcoes"])
-        random.shuffle(self.ordem)
-        self.fora = set()
-        self.errada = set()
+        self._baralhar()
+        self.fora = self.extra.setdefault("fora", [])
         self.op_rects = []
         gx, gy = 520, 194
         cw, ch = (732 - 18) // 2, (616 - 194 - 18) // 2
@@ -86,7 +107,7 @@ class Desafio(Ecra):
             r = pygame.Rect(gx + (i % 2) * (cw + 18), gy + (i // 2) * (ch + 18), cw, ch)
             self.op_rects.append(r)
         self.btn_ouvir = c.Botao((28 + 235 - 110, 0, 220, 64), "Ouvir",
-                                 lambda: setattr(self.app, "toast", True),
+                                 self._ouvir,
                                  fundo=tema.DOURADO, cor_texto=tema.PRETO,
                                  icone="ic_ouvir", cor_icone=tema.PRETO, raio=32,
                                  tamanho=23)
@@ -109,27 +130,29 @@ class Desafio(Ecra):
                      and o not in self.errada]
         if len(restantes) < 2:
             return
-        self.fora.add(restantes[-1])
-        self.pistas += 1
+        self.fora.append(random.choice(restantes))
+        self.desafio["pistas"] += 1
         self.botoes[-1].inativo = self._sem_pista_cartoes()
 
     def _evento_cartoes(self, ev, pos):
-        if ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
-            for r, op in zip(self.op_rects, self.ordem):
-                if r.collidepoint(pos) and op not in self.fora and op not in self.errada:
-                    self._responder_opcao(op)
-
-    def _responder_opcao(self, op):
+        op = self._opcao_escolhida(ev, pos)
+        if op is None:
+            return
         if op == self.spec["certa"]:
             self._acertar()
         else:
-            self.errada.add(op)
-            self._errar([self.spec["palavra"]], desafios.mensagem_erro(self.no, op))
+            self.errada.append(op)
+            self._errar([self.spec["palavra"]], desafios.mensagem_erro(self.spec, op))
             self.botoes[-1].inativo = self._sem_pista_cartoes()
+
+    def _ouvir(self):
+        """Toca a palavra; sem gravação, avisa que ainda não existe."""
+        self.app.toast = not self.app.audio.tem_palavra(self.spec["palavra"])
+        self.app.audio.falar(self.spec["palavra"])
 
     def _desenhar_cartoes(self, surf):
         painel = pygame.Rect(28, 160, 470, 534)
-        pygame.draw.rect(surf, tema.PRETO, painel, border_radius=30)
+        desenho.rect(surf, tema.PRETO, painel, border_radius=30)
         cy = painel.centery
         c.texto(surf, self.spec["palavra"], (painel.centerx, cy - 76),
                 tema.FREDOKA_BOLD, 84, tema.BRANCO, ancora="center")
@@ -141,7 +164,7 @@ class Desafio(Ecra):
             self._desenhar_opcao(surf, r, op, 32)
 
     def _desenhar_opcao(self, surf, r, op, tam):
-        fora = getattr(self, "fora", set())
+        fora = self.extra.get("fora", ())
         if op in self.errada:
             bg, fg, bd = tema.ROSA_SUAVE, tema.VERMELHO_TEXTO, tema.VERMELHO
         elif op in fora:
@@ -150,8 +173,8 @@ class Desafio(Ecra):
             bg, fg, bd = c.escurecer(tema.BRANCO, 0.94), tema.PRETO, tema.PRETO
         else:
             bg, fg, bd = tema.BRANCO, tema.PRETO, tema.PRETO
-        pygame.draw.rect(surf, bg, r, border_radius=26)
-        pygame.draw.rect(surf, bd, r, width=4, border_radius=26)
+        desenho.rect(surf, bg, r, border_radius=26)
+        desenho.rect(surf, bd, r, width=4, border_radius=26)
         fonte = recursos.fonte(tema.FREDOKA_SEMI, tam)
         img = fonte.render(op, True, fg)
         larg = img.get_width()
@@ -167,53 +190,45 @@ class Desafio(Ecra):
     # PLURAL
     # ===================================================================
     def _construir_plural(self):
-        self.ordem = list(self.spec["opcoes"])
-        random.shuffle(self.ordem)
-        self.errada = set()
-        self.dica = False
+        self._baralhar()
         self.op_rects = []
         gx, gy = 520, 200
         cw = (732 - 2 * 18) // 3
         for i in range(3):
             self.op_rects.append(pygame.Rect(gx + i * (cw + 18), gy, cw, 150))
-        self.botoes = [self._pista_btn(1252 - 200, 634, False)]
-
-    def _sem_pista_plural(self):
-        return self.dica
+        self.botoes = [self._pista_btn(1252 - 200, 634, self.extra.get("dica", False))]
 
     def _pista_plural(self):
-        if not self.dica:
-            self.dica = True
-            self.pistas += 1
+        if not self.extra.get("dica"):
+            self.extra["dica"] = True
+            self.desafio["pistas"] += 1
             self.botoes[-1].inativo = True
 
     def _evento_plural(self, ev, pos):
-        if ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
-            for r, op in zip(self.op_rects, self.ordem):
-                if r.collidepoint(pos) and op not in self.errada:
-                    if op == self.spec["certa"]:
-                        self._acertar()
-                    else:
-                        self.errada.add(op)
-                        self._errar([self.spec["palavra"]],
-                                    desafios.mensagem_erro(self.no))
+        op = self._opcao_escolhida(ev, pos)
+        if op is None:
+            return
+        if op == self.spec["certa"]:
+            self._acertar()
+        else:
+            self.errada.append(op)
+            self._errar([self.spec["palavra"]], desafios.mensagem_erro(self.spec))
 
     def _desenhar_plural(self, surf):
         painel = pygame.Rect(28, 160, 470, 534)
-        pygame.draw.rect(surf, tema.PRETO, painel, border_radius=30)
-        c.texto(surf, "mutu", (painel.centerx, painel.centery - 20), tema.FREDOKA_BOLD,
+        desenho.rect(surf, tema.PRETO, painel, border_radius=30)
+        c.texto(surf, self.spec["palavra"], (painel.centerx, painel.centery - 20), tema.FREDOKA_BOLD,
                 96, tema.BRANCO, ancora="center")
-        c.texto(surf, "pessoa", (painel.centerx, painel.centery + 60), tema.NUNITO_BOLD,
+        c.texto(surf, self.spec["significado"], (painel.centerx, painel.centery + 60), tema.NUNITO_BOLD,
                 30, tema.BRANCO, ancora="center")
         c.texto(surf, "Qual é o plural?", (520, 160), tema.FREDOKA_SEMI, 30, tema.PRETO)
         for r, op in zip(self.op_rects, self.ordem):
             self._desenhar_opcao(surf, r, op, 38)
         # Kota + balão (dica)
         kx, ky = 520, 420
-        kota = pygame.transform.smoothscale(recursos.imagem("kota.png"), (132, 132))
+        kota = recursos.figura("kota.png", (132, 132))
         surf.blit(kota, (kx, ky))
-        if self.dica:
-            from ui.janelas import _balao
+        if self.extra.get("dica"):
             balao = pygame.Rect(kx + 132 + 28 + 16, ky + 24, 732 - 132 - 28 - 16, 86)
             _balao(surf, balao, self.spec["dica"], 25)
 
@@ -221,22 +236,23 @@ class Desafio(Ecra):
     # FORMA A PALAVRA
     # ===================================================================
     def _construir_forma(self):
-        self.slots = [None, None, None, None]
-        self.preso = set()
-        self.soltas_usadas = set()
+        self.letras_soltas = self.spec["soltas"]
+        n = self.n = len(self.letras_soltas)
+        self.slots = self.extra.setdefault("slots", [None] * n)
+        self.preso = self.extra.setdefault("preso", [])
         self.painel = pygame.Rect(28, 160, 1224, 534)
         larg_slot, alt_slot = 92, 100
-        total = 6 * larg_slot + 5 * 14
+        total = (n + 2) * larg_slot + (n + 1) * 14
         x0 = self.painel.centerx - total // 2
         sy = self.painel.y + 200
         self.fixos_rects = [pygame.Rect(x0 + i * (larg_slot + 14), sy, larg_slot, alt_slot)
                             for i in range(2)]
         self.slot_rects = [pygame.Rect(x0 + (i + 2) * (larg_slot + 14), sy, larg_slot, alt_slot)
-                           for i in range(4)]
+                           for i in range(n)]
         sy2 = sy + alt_slot + 24
-        total2 = 4 * 84 + 3 * 14
+        total2 = n * 84 + (n - 1) * 14
         x2 = self.painel.centerx - total2 // 2
-        self.solta_rects = [pygame.Rect(x2 + i * (84 + 14), sy2, 84, 88) for i in range(4)]
+        self.solta_rects = [pygame.Rect(x2 + i * (84 + 14), sy2, 84, 88) for i in range(n)]
         by = self.painel.bottom - 30 - 60
         self.btn_confirmar = c.Botao((0, by, 300, 60), "Confirmar", self._confirmar_forma,
                                      fundo=tema.VERMELHO, cor_texto=tema.BRANCO, raio=32,
@@ -248,37 +264,46 @@ class Desafio(Ecra):
         pista.rect.x = bx
         self.btn_confirmar.rect.x = bx + 200 + 16
         self.botoes = [pista, self.btn_confirmar]
+        self._actualizar_forma()
 
     def _forma_completo(self):
         return None not in self.slots
 
     def _pista_forma(self):
-        livre = next((i for i in range(4) if i not in self.preso), None)
-        if livre is None or len(self.preso) > 2:
+        if self._sem_pista_forma():
             return
-        t = FORMA_CERTA[livre]
-        for i in range(4):
-            if self.slots[i] == t:
-                self.slots[i] = None
+        livre = next(i for i in range(self.n) if i not in self.preso)
+        presas = {self.slots[i] for i in self.preso}
+        t = next(t for t, letra in enumerate(self.letras_soltas)
+                 if letra == self.spec["alvo"][livre] and t not in presas)
+        if t in self.slots:
+            self.slots[self.slots.index(t)] = None
         self.slots[livre] = t
-        self.preso.add(livre)
-        self.pistas += 1
+        self.preso.append(livre)
+        self.desafio["pistas"] += 1
         self._actualizar_forma()
 
     def _actualizar_forma(self):
         self.soltas_usadas = {s for s in self.slots if s is not None}
         self.btn_confirmar.inativo = not self._forma_completo()
+        self.botoes[0].inativo = self._sem_pista_forma()
+
+    def _sem_pista_forma(self):
+        return self.n - len(self.preso) < 2  # nunca dá a palavra toda
 
     def _confirmar_forma(self):
-        palavra = "".join(LETRAS_FORMA[i] for i in self.slots)
+        palavra = "".join(self.letras_soltas[i] for i in self.slots)
         if palavra == self.spec["alvo"]:
             self._acertar()
         else:
-            self._errar(["muxima"], desafios.mensagem_erro(self.no))
-            self.slots = [s if i in self.preso else None for i, s in enumerate(self.slots)]
+            self._errar([self.spec["palavra"]], desafios.mensagem_erro(self.spec))
+            self.slots[:] = [s if i in self.preso else None for i, s in enumerate(self.slots)]
             self._actualizar_forma()
 
     def _evento_forma(self, ev, pos):
+        if ev.type == pygame.KEYDOWN:
+            self._tecla_forma(ev)
+            return
         if ev.type != pygame.MOUSEBUTTONUP or ev.button != 1:
             return
         for i, r in enumerate(self.slot_rects):
@@ -288,77 +313,96 @@ class Desafio(Ecra):
                 return
         for t, r in enumerate(self.solta_rects):
             if r.collidepoint(pos) and t not in self.soltas_usadas:
-                livre = next((i for i in range(4) if self.slots[i] is None), None)
-                if livre is not None:
-                    self.slots[livre] = t
-                    self._actualizar_forma()
+                self._por_letra(t)
                 return
 
-    def _tile(self, surf, r, letra, bg, fg, borda, tracejado=False):
-        pygame.draw.rect(surf, bg, r, border_radius=20)
+    def _por_letra(self, t):
+        if None in self.slots:
+            self.slots[self.slots.index(None)] = t
+            self._actualizar_forma()
+
+    def _tecla_forma(self, ev):
+        if ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            if self.foco.indice < 0:
+                self.btn_confirmar.activar()
+        elif ev.key == pygame.K_BACKSPACE:
+            cheias = [i for i, s in enumerate(self.slots)
+                      if s is not None and i not in self.preso]
+            if cheias:
+                self.slots[cheias[-1]] = None
+                self._actualizar_forma()
+        else:
+            t = next((t for t, letra in enumerate(self.letras_soltas)
+                      if letra == ev.unicode.upper() and t not in self.soltas_usadas), None)
+            if t is not None:
+                self._por_letra(t)
+
+    def _tile(self, surf, r, letra, bg, fg, borda):
+        desenho.rect(surf, bg, r, border_radius=20)
         if borda:
-            pygame.draw.rect(surf, borda, r, width=3, border_radius=20)
+            desenho.rect(surf, borda, r, width=3, border_radius=20)
         if letra:
             c.texto(surf, letra, r.center, tema.FREDOKA_BOLD, 52, fg, ancora="center")
 
     def _desenhar_forma(self, surf):
-        pygame.draw.rect(surf, tema.BRANCO, self.painel, border_radius=26)
+        desenho.rect(surf, tema.BRANCO, self.painel, border_radius=26)
         # Kota + balão
-        kota = pygame.transform.smoothscale(recursos.imagem("kota.png"), (108, 108))
+        kota = recursos.figura("kota.png", (108, 108))
         kx = self.painel.centerx - 300
         surf.blit(kota, (kx, self.painel.y + 26))
-        from ui.janelas import _balao
         balao = pygame.Rect(kx + 108 + 28 + 16, self.painel.y + 44, 360, 72)
-        _balao(surf, balao, f"Pista: {self.spec['pista_texto']}", 26)
+        _balao(surf, balao, f"Pista: {self.spec['significado']}", 26)
         # fixos M U
-        for r, letra in zip(self.fixos_rects, "MU"):
+        for r, letra in zip(self.fixos_rects, self.spec["fixas"]):
             self._tile(surf, r, letra, tema.PRETO, tema.BRANCO, tema.PRETO)
         # slots
         for i, r in enumerate(self.slot_rects):
             t = self.slots[i]
             if i in self.preso:
-                self._tile(surf, r, LETRAS_FORMA[t], tema.PRETO, tema.BRANCO, tema.PRETO)
+                self._tile(surf, r, self.letras_soltas[t], tema.PRETO, tema.BRANCO, tema.PRETO)
             elif t is None:
                 self._tile(surf, r, "", tema.BEGE_CLARO, tema.PRETO, tema.CINZA)
             else:
-                self._tile(surf, r, LETRAS_FORMA[t], tema.DOURADO, tema.PRETO, tema.PRETO)
+                self._tile(surf, r, self.letras_soltas[t], tema.DOURADO, tema.PRETO, tema.PRETO)
         # soltas
         for t, r in enumerate(self.solta_rects):
             usada = t in self.soltas_usadas
             cor = tema.DOURADO
-            tile = pygame.Surface(r.size, pygame.SRCALPHA)
-            pygame.draw.rect(tile, cor, (0, 0, r.width, r.height), border_radius=20)
-            pygame.draw.rect(tile, tema.DOURADO_ESCURO, (0, r.height - 7, r.width, 7),
+            tile = desenho.Superficie(r.size)
+            desenho.rect(tile, cor, (0, 0, r.width, r.height), border_radius=20)
+            desenho.rect(tile, tema.DOURADO_ESCURO, (0, r.height - 7, r.width, 7),
                              border_bottom_left_radius=20, border_bottom_right_radius=20)
             if usada:
                 tile.set_alpha(64)
             surf.blit(tile, r.topleft)
             if not usada:
-                c.texto(surf, LETRAS_FORMA[t], r.center, tema.FREDOKA_BOLD, 44,
+                c.texto(surf, self.letras_soltas[t], r.center, tema.FREDOKA_BOLD, 44,
                         tema.PRETO, ancora="center")
 
     # ===================================================================
     # PALAVRAS CRUZADAS
     # ===================================================================
     def _construir_cruzadas(self):
-        self.grelha = csp.grelha_cruzadas()
-        self.letras = {k: "" for k in self.grelha["celulas"]}
-        self.lpreso = set()
+        self.grelha = self.spec["grelha"]
+        self.letras = self.extra.setdefault(
+            "letras", {k: "" for k in self.grelha["celulas"]})
+        self.lpreso = self.extra.setdefault("lpreso", [])
         self.mal = set()
-        self.foco_cel = None
+        self.foco_cel = next((k for k in self.letras if not self.letras[k]), None)
         self.painel = pygame.Rect(28, 160, 1224, 534)
         tam, gap = 76, 5
         total = 6 * tam + 5 * gap
         self.gx = self.painel.right - 56 - total
         self.gy = self.painel.centery - total // 2
         by = self.painel.y + 534 - 60 - 90
-        pista = self._pista_btn(self.painel.x + 40, by, self._sem_pista_cruzadas())
+        pista = self._pista_btn(self.painel.x + 40, by, False)
         self.btn_confirmar = c.Botao((self.painel.x + 40 + 200 + 16, by, 240, 60),
                                      "Confirmar", self._confirmar_cruzadas,
                                      fundo=tema.VERMELHO, cor_texto=tema.BRANCO,
                                      raio=32, icone="ic_certo", tamanho=21,
                                      inativo=True, estilo_inativo="bt")
         self.botoes = [pista, self.btn_confirmar]
+        self._actualizar_cruz()
 
     def _cel_rect(self, lin, col):
         return pygame.Rect(self.gx + (col - 1) * 81, self.gy + (lin - 1) * 81, 76, 76)
@@ -374,15 +418,15 @@ class Desafio(Ecra):
         for k, info in self.grelha["celulas"].items():
             if k not in self.lpreso and self.letras[k] != info["sol"]:
                 self.letras[k] = info["sol"]
-                self.lpreso.add(k)
+                self.lpreso.append(k)
                 self.mal.discard(k)
-                self.pistas += 1
+                self.desafio["pistas"] += 1
                 break
-        self.botoes[0].inativo = self._sem_pista_cruzadas()
         self._actualizar_cruz()
 
     def _actualizar_cruz(self):
         self.btn_confirmar.inativo = self._cruz_incompleto()
+        self.botoes[0].inativo = self._sem_pista_cruzadas()
 
     def _confirmar_cruzadas(self):
         mal = [k for k, info in self.grelha["celulas"].items()
@@ -391,9 +435,8 @@ class Desafio(Ecra):
             self._acertar()
             return
         self.mal = set(mal)
-        colp = self.grelha["coluna_palavra"]
-        palavras = list({colp[k.split(",")[1]] for k in mal})
-        self._errar(palavras, desafios.mensagem_erro(self.no))
+        palavras = sorted({self.grelha["dona"][k] for k in mal})
+        self._errar(palavras, desafios.mensagem_erro(self.spec))
 
     def _evento_cruzadas(self, ev, pos):
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -404,8 +447,14 @@ class Desafio(Ecra):
                     return
         elif ev.type == pygame.KEYDOWN and self.foco_cel:
             k = self.foco_cel
+            if ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if self.foco.indice < 0:
+                    self.btn_confirmar.activar()
+                return
             if ev.key == pygame.K_BACKSPACE:
-                if self.letras[k]:
+                if k in self.lpreso:
+                    self._mover_foco(-1)
+                elif self.letras[k]:
                     self.letras[k] = ""
                 else:
                     self._mover_foco(-1)
@@ -414,8 +463,9 @@ class Desafio(Ecra):
             elif ev.key == pygame.K_UP:
                 self._mover_foco(-1)
             elif ev.unicode and ev.unicode.isalpha():
-                self.letras[k] = ev.unicode.upper()[-1]
-                self.mal.discard(k)
+                if k not in self.lpreso:
+                    self.letras[k] = ev.unicode.upper()[-1]
+                    self.mal.discard(k)
                 self._mover_foco(1)
             self._actualizar_cruz()
 
@@ -431,7 +481,7 @@ class Desafio(Ecra):
                 return
 
     def _desenhar_cruzadas(self, surf):
-        pygame.draw.rect(surf, tema.BRANCO, self.painel, border_radius=26)
+        desenho.rect(surf, tema.BRANCO, self.painel, border_radius=26)
         # pistas
         x = self.painel.x + 40
         y = self.painel.y + 24
@@ -446,11 +496,11 @@ class Desafio(Ecra):
         for num, txt in self.grelha["pistas_verticais"]:
             self._pista_linha(surf, x, y, num, txt)
             y += 48
-        # grelha fixa (MUXIMA) na linha 2
-        for i, letra in enumerate(self.grelha["fixas_palavra"]):
-            r = self._cel_rect(self.grelha["fixas_linha"], i + 1)
-            pygame.draw.rect(surf, tema.PRETO, r, border_radius=14)
-            if i == 0:
+        # palavra já preenchida
+        for k, letra in self.grelha["fixas"].items():
+            r = self._cel_rect(*map(int, k.split(",")))
+            desenho.rect(surf, tema.PRETO, r, border_radius=14)
+            if k == self.grelha["fixas_inicio"]:
                 c.texto(surf, str(self.grelha["fixas_num"]), (r.x + 9, r.y + 6),
                         tema.FREDOKA_BOLD, 17, tema.BRANCO)
             c.texto(surf, letra, r.center, tema.FREDOKA_BOLD, 38, tema.BRANCO,
@@ -468,8 +518,8 @@ class Desafio(Ecra):
                 bg, bd = tema.BRANCO, tema.PRETO
             if k == self.foco_cel:
                 bd = tema.FOCO
-            pygame.draw.rect(surf, bg, r, border_radius=14)
-            pygame.draw.rect(surf, bd, r, width=3, border_radius=14)
+            desenho.rect(surf, bg, r, border_radius=14)
+            desenho.rect(surf, bd, r, width=3, border_radius=14)
             if info["num"]:
                 c.texto(surf, str(info["num"]), (r.x + 10, r.y + 6), tema.FREDOKA_BOLD,
                         17, tema.PRETO)
@@ -482,7 +532,7 @@ class Desafio(Ecra):
 
     def _pista_linha(self, surf, x, y, num, txt):
         caixa = pygame.Rect(x, y, 38, 38)
-        pygame.draw.rect(surf, tema.GRELHA_OURO, caixa, border_radius=12)
+        desenho.rect(surf, tema.GRELHA_OURO, caixa, border_radius=12)
         c.texto(surf, str(num), caixa.center, tema.FREDOKA_BOLD, 21, tema.PRETO,
                 ancora="center")
         c.texto(surf, txt, (x + 52, caixa.centery), tema.NUNITO_BOLD, 23, tema.PRETO,

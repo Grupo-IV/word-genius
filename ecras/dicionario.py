@@ -7,7 +7,7 @@ import pygame
 from ecras.base import Ecra
 from jogo import desafios
 from ui import componentes as c
-from ui import recursos, tema
+from ui import desenho, recursos, tema
 
 FILTROS = ["B", "N", "S", "M"]  # sem Luanda (não tem desafios)
 COLS = [(0.30, "Palavra"), (0.25, "Significado"), (0.22, "Plural"), (0.23, "Região")]
@@ -60,8 +60,8 @@ class Dicionario(Ecra):
         c.texto(surf, "Dicionário", (28, 120), tema.FREDOKA_BOLD, 34, tema.PRETO,
                 ancora="midleft")
         # campo de pesquisa
-        pygame.draw.rect(surf, tema.BRANCO, self.campo, border_radius=27)
-        pygame.draw.rect(surf, tema.PRETO, self.campo, width=3, border_radius=27)
+        desenho.rect(surf, tema.BRANCO, self.campo, border_radius=27)
+        desenho.rect(surf, tema.PRETO, self.campo, width=3, border_radius=27)
         lupa = recursos.icone("ic_lupa", 24, tema.PRETO)
         surf.blit(lupa, lupa.get_rect(midleft=(self.campo.x + 18, self.campo.centery)))
         texto = self.app.q or "Pesquisa"
@@ -82,10 +82,10 @@ class Dicionario(Ecra):
             if ativo:
                 larg += 26
             rect = pygame.Rect(x, 174, larg, 48)
-            pygame.draw.rect(surf, tema.PRETO if ativo else tema.BRANCO, rect,
+            desenho.rect(surf, tema.PRETO if ativo else tema.BRANCO, rect,
                              border_radius=24)
             dot = (rect.x + 9 + 16, rect.centery)
-            pygame.draw.circle(surf, info["bg"], dot, 16)
+            desenho.circle(surf, info["bg"], dot, 16)
             ic = recursos.icone(info["icone"], 20, info["fg"])
             surf.blit(ic, ic.get_rect(center=dot))
             c.texto(surf, nome, (rect.x + 9 + 32 + 10, rect.centery), tema.NUNITO_XBOLD,
@@ -100,11 +100,11 @@ class Dicionario(Ecra):
 
     def _tabela(self, surf):
         t = self.tabela
-        corpo = pygame.Surface(t.size, pygame.SRCALPHA)
-        pygame.draw.rect(corpo, tema.BRANCO, corpo.get_rect(), border_radius=26)
+        corpo = desenho.Superficie(t.size)
+        desenho.rect(corpo, tema.BRANCO, corpo.get_rect(), border_radius=26)
         surf.blit(corpo, t.topleft)
         # cabeçalho
-        pygame.draw.rect(surf, tema.PRETO, (t.x, t.y, t.width, 50),
+        desenho.rect(surf, tema.PRETO, (t.x, t.y, t.width, 50),
                          border_top_left_radius=26, border_top_right_radius=26)
         xs = [t.x]
         for frac, _ in COLS:
@@ -119,7 +119,7 @@ class Dicionario(Ecra):
                     tema.PRETO, ancora="center")
             return
         for w, desc in linhas:
-            pygame.draw.rect(surf, tema.BEGE_LINHA, (t.x, y, t.width, 2))
+            desenho.rect(surf, tema.BEGE_LINHA, (t.x, y, t.width, 2))
             cy = y + 31
             if desc:
                 c.texto(surf, w["palavra"], (xs[0] + 24, cy), tema.FREDOKA_SEMI, 24,
@@ -136,7 +136,7 @@ class Dicionario(Ecra):
             rx = xs[3] + 24
             for ch in w["regioes"]:
                 info = tema.REGIOES[ch]
-                pygame.draw.circle(surf, info["bg"], (rx + 17, cy), 17)
+                desenho.circle(surf, info["bg"], (rx + 17, cy), 17)
                 ir = recursos.icone(info["icone"], 21, info["fg"])
                 surf.blit(ir, ir.get_rect(center=(rx + 17, cy)))
                 rx += 42

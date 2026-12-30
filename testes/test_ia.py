@@ -1,0 +1,102 @@
+"""Testes da inteligência artificial: A*, CSP, regras do plural e previsão."""
+
+import unittest
+
+from ia import astar, csp, previsao, regras
+from jogo import angola, desafios
+from jogo.partida import Historico, Mapa, carregar_mapa
+
+
+class TestAEstrela(unittest.TestCase):
+    def test_resultado_do_guia(self):
+        caminho, custo, expandidas = astar.procurar(carregar_mapa())
+        self.assertEqual(caminho, ["A", "C", "E", "G", "J", "K"])
+        self.assertEqual((custo, expandidas), (7, 10))
+
+    def test_reage_a_outro_mapa(self):
+        mapa = Mapa({"partida": "A", "chegada": "C", "paragens": {"A": 0, "B": 0, "C": 0},
+                     "ligacoes": {"A": {"B": 1, "C": 5}, "B": {"C": 1}, "C": {}}})
+        self.assertEqual(astar.procurar(mapa)[:2], (["A", "B", "C"], 2))
+        mapa.ligacoes = {"A": {"B": 1}}
+        self.assertEqual(astar.melhor_caminho(mapa), [])
+
+
+class TestCruzadas(unittest.TestCase):
+    def test_solucao_do_guia(self):
+        self.assertEqual(csp.resolver(csp.POSICOES, list(desafios.PALAVRAS)),
+                         {"H": "muxima", "V1": "kima", "V2": "kamba", "V3": "menya"})
+
+    def test_sem_solucao(self):
+        self.assertIsNone(csp.resolver(csp.POSICOES, ["muxima", "kima", "kamba"]))
+
+
+class TestPlural(unittest.TestCase):
+    def test_regras_dao_o_plural_do_dicionario(self):
+        for palavra, dados in desafios.PALAVRAS.items():
+            self.assertEqual(regras.plural(palavra, dados["tipo"])[0], dados["plural"])
+
+    def test_opcoes_tem_a_certa_e_nao_repetem(self):
+        for palavra in desafios.candidatas("plural"):
+            s = desafios.spec("H", palavra)
+            self.assertIn(s["certa"], s["opcoes"])
+            self.assertEqual(len(set(s["opcoes"])), 3)
+
+
+class TestPrevisao(unittest.TestCase):
+    def test_formula_e_ajuste(self):
+        h = Historico()
+        self.assertEqual(previsao.probabilidades(h), [])
+        self.assertEqual(previsao.probabilidade_erro(h, "mutu"), 0.5)
+        h.registar_erro("mutu")
+        h.registar_erro("mutu")
+        h.registar_acerto("mutu")
+        self.assertEqual(previsao.probabilidades(h), [{"palavra": "mutu", "valor": 60}])
+
+    def test_desafio_escolhe_a_palavra_mais_dificil(self):
+        h = Historico()
+        self.assertEqual(desafios.escolher_palavra("B", h), "muxima")
+        for p in desafios.PALAVRAS:
+            h.registar_acerto(p)
+        h.registar_erro("kamba")
+        self.assertEqual(desafios.escolher_palavra("B", h), "kamba")
+        self.assertNotEqual(desafios.escolher_palavra("B", h, ["kamba"]), "kamba")
+
+    def test_todas_as_palavras_dao_desafios_validos(self):
+        for no in desafios.POR_NO:
+            for p in desafios.candidatas(desafios.tipo(no)):
+                s = desafios.spec(no, p)
+                if s["tipo"] == "cartoes":
+                    self.assertEqual(len(set(s["opcoes"])), 4)
+                if s["tipo"] == "forma":
+                    self.assertEqual(sorted(s["soltas"]), sorted(s["alvo"]))
+                    self.assertNotEqual("".join(s["soltas"]), s["alvo"])
+
+
+class TestAngola(unittest.TestCase):
+    def test_paragens_ficam_na_sua_provincia(self):
+        mapa = carregar_mapa()
+        for no in mapa.paragens:
+            self.assertEqual(angola.provincia_em(*mapa.pos(no)),
+                             angola.REGIAO_PROVINCIA[mapa.regiao(no)], no)
+
+    def test_quiz(self):
+        q = angola.OndeFica()
+        self.assertEqual(len(set(q.perguntas)), 10)
+        self.assertTrue(q.responder(q.alvo))
+        self.assertIsNone(q.responder(q.alvo))  # já respondida
+        q.seguinte()
+        outras = [p for p in angola.PROVINCIAS if p != q.alvo]
+        self.assertFalse(q.responder(outras[0]))
+        self.assertIsNone(q.responder(outras[0]))
+        self.assertFalse(q.respondida)
+        self.assertFalse(q.responder(outras[1]))
+        self.assertTrue(q.respondida)
+        for _ in range(9):
+            q.seguinte()
+            q.responder(q.alvo)
+        self.assertTrue(q.fim)
+        self.assertEqual(q.pontos, 9)
+
+
+if __name__ == "__main__":
+    unittest.main()

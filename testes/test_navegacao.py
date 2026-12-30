@@ -12,7 +12,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 from jogo.app import App
-from ui import componentes
+from ui import componentes, desenho, recursos
 
 
 def setUpModule():
@@ -21,6 +21,7 @@ def setUpModule():
 
 
 def tearDownModule():
+    recursos.limpar()  # as letras guardadas não sobrevivem ao pygame.quit()
     pygame.quit()
 
 
@@ -68,6 +69,8 @@ class TestNavegacao(unittest.TestCase):
         self.assertEqual(self.app.alvo, "C")
         self.app.comecar_desafio()
         self.assertEqual(_ecra(self.app), "Desafio")
+        self.assertEqual(_modal(self.app), "Licao")  # palavra nova: o Kota ensina
+        self.app.fechar_modal()
         self.assertIsNone(self.app.modal)
         self.assertTrue(self.app.desafio_ativo)
         self.assertEqual(self.app.partida.pos, "C")
@@ -117,7 +120,7 @@ class TestNavegacao(unittest.TestCase):
         # Regressão: as pastilhas da barra têm fundo transparente; passar o
         # rato por cima não pode rebentar (escurecer de None).
         self.app.novo_jogo()
-        surf = pygame.Surface((1280, 720))
+        surf = desenho.Superficie((1280, 720), opaca=True)
         for alvo in [(60, 30), (564, 50), (661, 50), (778, 50), (1228, 50)]:
             componentes.definir_rato(alvo)
             self.app.desenhar(surf)  # antes rebentava com TypeError

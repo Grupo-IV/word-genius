@@ -5,6 +5,7 @@ Não importa o Pygame, para poder ser testado sem abrir a janela do jogo.
 
 import json
 
+from ia import astar
 from jogo import config
 
 
@@ -17,6 +18,7 @@ class Mapa:
         self.ligacoes = dados["ligacoes"]
         self.partida = dados["partida"]
         self.chegada = dados["chegada"]
+        self.curvas = dados.get("curvas", {})
 
     def custo(self, a: str, b: str) -> int | None:
         return self.ligacoes.get(a, {}).get(b)
@@ -27,9 +29,13 @@ class Mapa:
     def regiao(self, paragem: str) -> str:
         return self.paragens[paragem]["regiao"]
 
-    def pos(self, paragem: str) -> tuple[int, int]:
-        x, y = self.paragens[paragem]["pos"]
-        return (x, y)
+    def nome(self, paragem: str) -> str:
+        return self.paragens[paragem]["nome"]
+
+    def pos(self, paragem: str) -> tuple[float, float]:
+        """Longitude e latitude da paragem."""
+        lon, lat = self.paragens[paragem]["pos"]
+        return (lon, lat)
 
 
 def carregar_mapa() -> Mapa:
@@ -38,12 +44,14 @@ def carregar_mapa() -> Mapa:
 
 
 # ---------------------------------------------------------------------------
-# Histórico de cada jogador (em memória; a gravação é FASE 2)
+# Histórico de cada jogador
 # ---------------------------------------------------------------------------
 class Historico:
     def __init__(self):
         self.palavras: dict[str, dict[str, int]] = {}
         self.jogos: list[int] = []
+        self.vistas: list[str] = []  # palavras que o Kota já ensinou
+        self.recorde_mapa = 0        # melhor resultado em «Onde fica?»
 
     def _palavra(self, p: str) -> dict:
         return self.palavras.setdefault(p, {"ok": 0, "mal": 0})
@@ -66,13 +74,35 @@ class Historico:
     def descoberta(self, p: str) -> bool:
         return self.palavras.get(p, {}).get("ok", 0) > 0
 
+    def por_ensinar(self, palavras) -> list[str]:
+        return [p for p in palavras if p not in self.vistas and not self.descoberta(p)]
+
+    def para_dict(self) -> dict:
+        return dict(vars(self))
+
+    @classmethod
+    def de_dict(cls, d: dict) -> "Historico":
+        h = cls()
+        h.palavras = {str(p): {"ok": int(v["ok"]), "mal": int(v["mal"])}
+                      for p, v in d["palavras"].items()}
+        h.jogos = [int(n) for n in d["jogos"]]
+        h.vistas = [str(p) for p in d.get("vistas", [])]
+        h.recorde_mapa = int(d.get("recorde_mapa", 0))
+        return h
+
 
 # ---------------------------------------------------------------------------
 # Partida
 # ---------------------------------------------------------------------------
+_CAMPOS = ("jogador", "avanco", "pos", "caminho", "turnos", "pontos", "perdidos",
+           "seguidas", "erros", "certas", "rival_primeiro", "fim", "ganhou",
+           "aprendidas", "rever", "usadas", "desafio")
+
+
 class Partida:
     def __init__(self, mapa: Mapa, jogador: int = 0, avanco: int = config.AVANCO_JOGADOR):
         self.mapa = mapa
+        self.custo_melhor = astar.custo_melhor(mapa)
         self.jogador = jogador
         self.avanco = avanco
         self.pos = mapa.partida
@@ -88,11 +118,28 @@ class Partida:
         self.ganhou = False
         self.aprendidas: list[str] = []
         self.rever: list[str] = []
+        self.usadas: list[str] = []        # palavras que já saíram em desafios
+        self.desafio: dict | None = None   # desafio em curso (ver ecras/desafio.py)
+
+    # -- gravação --
+    def para_dict(self) -> dict:
+        return {k: getattr(self, k) for k in _CAMPOS}
+
+    @classmethod
+    def de_dict(cls, mapa: Mapa, d: dict) -> "Partida":
+        p = cls(mapa)
+        for k in _CAMPOS:
+            setattr(p, k, d[k])
+        ligado = all(mapa.custo(a, b) for a, b in zip(p.caminho, p.caminho[1:]))
+        if (not p.caminho or p.caminho[0] != mapa.partida or p.caminho[-1] != p.pos
+                or not ligado):
+            raise ValueError("caminho gravado inválido")
+        return p
 
     # -- turnos --
     def gastar(self, n: int):
         self.turnos += n
-        if (self.turnos - self.perdidos) > config.CUSTO_MELHOR_CAMINHO + self.avanco:
+        if (self.turnos - self.perdidos) > self.custo_melhor + self.avanco:
             self.rival_primeiro = True
 
     def avancar(self, destino: str) -> int:
@@ -151,16 +198,19 @@ class Partida:
 
     # -- ajudas de leitura --
     def custo_caminho(self) -> int:
-        return sum(self.mapa.custo(self.caminho[i], self.caminho[i + 1])
-                   for i in range(len(self.caminho) - 1))
+        return sum(self.mapa.custo(a, b) for a, b in zip(self.caminho, self.caminho[1:]))
 
     def aprendidas_finais(self) -> list[str]:
         """Palavras aprendidas que não ficaram por rever."""
         return [p for p in self.aprendidas if p not in self.rever]
 
+    def avanco_restante(self) -> int:
+        """Turnos que ainda faltam para o Kandengue sair de Luanda."""
+        return max(0, self.avanco - (self.turnos - self.perdidos))
+
     def progresso_kandengue(self) -> int:
-        """Quantos passos (0..7) o Kandengue já deu no seu caminho."""
+        """Quantos turnos o Kandengue já andou no seu caminho."""
         if self.rival_primeiro:
-            return config.CUSTO_MELHOR_CAMINHO
+            return self.custo_melhor
         gastos = self.turnos - self.perdidos - self.avanco
-        return max(0, min(config.CUSTO_MELHOR_CAMINHO, gastos))
+        return max(0, min(self.custo_melhor, gastos))
