@@ -98,6 +98,10 @@ class TestJogar(unittest.TestCase):
         j.clicar((640, 600))
         self.assertEqual(j.nome(), "Inicio")
         j.botao("Novo jogo")
+        j.botao("Continuar")
+        self.assertEqual(j.nome(), "Nivel")
+        j.clicar(j.app.ecra.botoes[1].rect.center)  # fechado: não se escolhe
+        self.assertEqual(j.app.nivel, 1)
         j.botao("Começar")
         self.assertEqual(j.nome(), "Como")        # primeira vez: explica as regras
         j.botao("Entendi")
@@ -113,6 +117,32 @@ class TestJogar(unittest.TestCase):
         self.assertEqual(j.app.partida.pontos, 70)
         j.botao("Ver resultado")
         self.assertEqual(j.nome(), "Resultado")
+        self.assertEqual(j.app.hist().escolhas, {"AC": 1, "CE": 1, "EG": 1, "GJ": 1, "JK": 1})
+        j.botao("Ir ao nível 2")                  # ganhar abriu o nível seguinte
+        self.assertEqual((j.nome(), j.app.partida.nivel), ("Mapa", 2))
+
+    def test_nivel_2_ate_ao_fim(self):
+        self._jogar_nivel(2)
+
+    def test_nivel_3_ate_ao_fim(self):
+        self._jogar_nivel(3)
+
+    def _jogar_nivel(self, nivel):
+        j = Jogador()
+        j.app.novo_jogo(nivel)
+        while j.nome() == "Mapa":
+            j.botao("IA")
+            self.assertEqual(j.nome(), "Pensar")
+            j.botao("Entendi")
+            j.viajar(sorted(j.app.ecra._abertos())[0])
+            j.quadro()
+            pista = j.app.ecra.btn_pista
+            self.assertEqual(pista.inativo, nivel == 3 or j.app.ecra._sem_mais_pistas())
+            j.resolver()
+            self.assertEqual(j.nome(), "RespostaCerta")
+            j.botao("Continuar viagem")
+        self.assertEqual(j.nome(), "Fim")
+        j.botao("Ver resultado")
 
     def test_errar_muito_da_derrota(self):
         j = Jogador()

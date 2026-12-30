@@ -62,8 +62,3 @@ def melhor_caminho(mapa) -> list[str]:
 
 def custo_melhor(mapa) -> int:
     return procurar(mapa)[1]
-
-
-def caminho_kandengue(mapa) -> list[str]:
-    """O Kandengue segue sempre o melhor caminho."""
-    return melhor_caminho(mapa)

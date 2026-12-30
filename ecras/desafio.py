@@ -26,6 +26,7 @@ class Desafio(Ecra):
         self.spec = self.desafio["spec"]
         self.tipo = self.spec["tipo"]
         self.botoes = []
+        self.max_pistas = self.app.partida.regras["pistas"]
         getattr(self, f"_construir_{self.tipo}")()
 
     # ===================================================================
@@ -38,13 +39,19 @@ class Desafio(Ecra):
         self.desafio["tentativas"] += 1
         self.app.responder_errado(self.no, palavras, mensagem)
 
+    def _sem_mais_pistas(self):
+        return self.max_pistas is not None and self.desafio["pistas"] >= self.max_pistas
+
     def _pista_btn(self, x, y, inativo):
-        return c.Botao((x, y, 200, 60), "Pista (−2)", self.pista, fundo=tema.BRANCO,
+        self.btn_pista = c.Botao((x, y, 200, 60), "Pista (−2)", self.pista, fundo=tema.BRANCO,
                        cor_texto=tema.PRETO, borda=tema.PRETO, esp_borda=3, raio=32,
                        icone="ic_pista", cor_icone=tema.PRETO, tamanho=21,
                        inativo=inativo, estilo_inativo="bt")
+        return self.btn_pista
 
     def pista(self):
+        if self._sem_mais_pistas():
+            return
         antes = self.desafio["pistas"]
         getattr(self, f"_pista_{self.tipo}")()
         if self.desafio["pistas"] > antes:
@@ -73,6 +80,8 @@ class Desafio(Ecra):
 
     def desenhar(self, surf):
         self._cabecalho(surf)
+        if self._sem_mais_pistas():
+            self.btn_pista.inativo = True
         getattr(self, f"_desenhar_{self.tipo}")(surf)
         for b in self.botoes:
             b.desenhar(surf)
@@ -112,8 +121,9 @@ class Desafio(Ecra):
                                  icone="ic_ouvir", cor_icone=tema.PRETO, raio=32,
                                  tamanho=23)
         self._reposicionar_ouvir()
-        self.botoes = [self.btn_ouvir, self._pista_btn(1252 - 200, 634,
-                                                       self._sem_pista_cartoes())]
+        self.botoes = [self._pista_btn(1252 - 200, 634, self._sem_pista_cartoes())]
+        if not self.spec.get("inverso"):  # ouvir a palavra dava a resposta
+            self.botoes.insert(0, self.btn_ouvir)
 
     def _reposicionar_ouvir(self):
         self.btn_ouvir.rect.center = (28 + 235, 427 + 28)
@@ -154,12 +164,15 @@ class Desafio(Ecra):
         painel = pygame.Rect(28, 160, 470, 534)
         desenho.rect(surf, tema.PRETO, painel, border_radius=30)
         cy = painel.centery
-        c.texto(surf, self.spec["palavra"], (painel.centerx, cy - 76),
-                tema.FREDOKA_BOLD, 84, tema.BRANCO, ancora="center")
+        pergunta = self.spec.get("pergunta", self.spec["palavra"])
+        tam = c.tamanho_que_cabe(pergunta, tema.FREDOKA_BOLD, 84, painel.width - 50)
+        c.texto(surf, pergunta, (painel.centerx, cy - 76),
+                tema.FREDOKA_BOLD, tam, tema.BRANCO, ancora="center")
         if self.app.toast:
             c.texto(surf, "Som disponível em breve", (painel.centerx, cy + 104),
                     tema.NUNITO_BOLD, 20, tema.BRANCO, ancora="center")
-        c.texto(surf, "Significado", (520, 160), tema.FREDOKA_SEMI, 24, tema.PRETO)
+        rotulo = "Em kimbundu" if self.spec.get("inverso") else "Significado"
+        c.texto(surf, rotulo, (520, 160), tema.FREDOKA_SEMI, 24, tema.PRETO)
         for r, op in zip(self.op_rects, self.ordem):
             self._desenhar_opcao(surf, r, op, 32)
 
@@ -175,6 +188,7 @@ class Desafio(Ecra):
             bg, fg, bd = tema.BRANCO, tema.PRETO, tema.PRETO
         desenho.rect(surf, bg, r, border_radius=26)
         desenho.rect(surf, bd, r, width=4, border_radius=26)
+        tam = c.tamanho_que_cabe(op, tema.FREDOKA_SEMI, tam, r.width - 70)
         fonte = recursos.fonte(tema.FREDOKA_SEMI, tam)
         img = fonte.render(op, True, fg)
         larg = img.get_width()
@@ -217,8 +231,9 @@ class Desafio(Ecra):
     def _desenhar_plural(self, surf):
         painel = pygame.Rect(28, 160, 470, 534)
         desenho.rect(surf, tema.PRETO, painel, border_radius=30)
+        tam = c.tamanho_que_cabe(self.spec["palavra"], tema.FREDOKA_BOLD, 96, painel.width - 50)
         c.texto(surf, self.spec["palavra"], (painel.centerx, painel.centery - 20), tema.FREDOKA_BOLD,
-                96, tema.BRANCO, ancora="center")
+                tam, tema.BRANCO, ancora="center")
         c.texto(surf, self.spec["significado"], (painel.centerx, painel.centery + 60), tema.NUNITO_BOLD,
                 30, tema.BRANCO, ancora="center")
         c.texto(surf, "Qual é o plural?", (520, 160), tema.FREDOKA_SEMI, 30, tema.PRETO)
@@ -242,12 +257,13 @@ class Desafio(Ecra):
         self.preso = self.extra.setdefault("preso", [])
         self.painel = pygame.Rect(28, 160, 1224, 534)
         larg_slot, alt_slot = 92, 100
-        total = (n + 2) * larg_slot + (n + 1) * 14
+        nf = len(self.spec["fixas"])
+        total = (n + nf) * larg_slot + (n + nf - 1) * 14
         x0 = self.painel.centerx - total // 2
         sy = self.painel.y + 200
         self.fixos_rects = [pygame.Rect(x0 + i * (larg_slot + 14), sy, larg_slot, alt_slot)
-                            for i in range(2)]
-        self.slot_rects = [pygame.Rect(x0 + (i + 2) * (larg_slot + 14), sy, larg_slot, alt_slot)
+                            for i in range(nf)]
+        self.slot_rects = [pygame.Rect(x0 + (i + nf) * (larg_slot + 14), sy, larg_slot, alt_slot)
                            for i in range(n)]
         sy2 = sy + alt_slot + 24
         total2 = n * 84 + (n - 1) * 14

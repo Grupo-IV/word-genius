@@ -160,7 +160,7 @@ class Entrada(Modal):
         no = self.app.alvo
         reg = self.app.mapa.regiao(no)
         info = tema.REGIOES[reg]
-        custo = self.app.mapa.custo(self.app.partida.pos, no) or 0
+        custo = self.app.partida.mapa_jogador().custo(self.app.partida.pos, no) or 0
 
         desenho.rect(surf, tema.BRANCO, self.rect, border_radius=34)
         img = recursos.imagem_cobrir_arredondada(

@@ -5,6 +5,7 @@ import random
 import pygame
 
 from ecras.base import Ecra
+from jogo import config
 from ui import componentes as c
 from ui import desenho, recursos, tema
 
@@ -50,6 +51,11 @@ class Fim(Ecra):
             desenho.rect(surf, tema.AMARELO_SUAVE, chip, border_radius=26)
             c.texto(surf, "+20 pontos", chip.center, tema.FREDOKA_BOLD, 32,
                     tema.DOURADO_TEXTO, ancora="center")
+            if self.app.desbloqueou:
+                nivel = self.app.partida.nivel + 1
+                c.texto(surf, f"Abriste o nível {nivel}: {config.NIVEIS[nivel]['nome']}",
+                        (x, chip.bottom + 36), tema.FREDOKA_SEMI, 25, tema.VERDE_TEXTO,
+                        ancora="midleft")
         else:
             kand = recursos.figura("kandengue.png", (108, 108))
             surf.blit(kand, (x, self.painel.y + 92))

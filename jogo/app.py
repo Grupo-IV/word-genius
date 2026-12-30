@@ -7,7 +7,8 @@ fica gravado depois de cada resposta e ao sair.
 
 import importlib
 
-from jogo import desafios, gravacao, partida as mod_partida
+from ia import aprendizagem
+from jogo import config, desafios, gravacao, partida as mod_partida
 from jogo.partida import Historico, Partida
 from ui import barra as barra_mod
 from ui import componentes, desenho, tema
@@ -24,6 +25,7 @@ _ECRAS = {
     "resultado": ("ecras.resultado", "Resultado"),
     "dicionario": ("ecras.dicionario", "Dicionario"),
     "progresso": ("ecras.progresso", "Progresso"),
+    "nivel": ("ecras.nivel", "Nivel"),
 }
 
 _MODAIS = {
@@ -32,6 +34,7 @@ _MODAIS = {
     "certo": ("ui.janelas", "RespostaCerta"),
     "errado": ("ui.janelas", "RespostaErrada"),
     "pausa": ("ui.janelas", "Pausa"),
+    "pensar": ("ui.pensar", "Pensar"),
 }
 
 DEFINICOES = {"som": True, "musica": True, "ecra_inteiro": False, "qualidade": "auto"}
@@ -59,9 +62,11 @@ class App:
         self.anterior = None
         self.definicoes = dict(DEFINICOES)
         self.q = ""
-        self.reg = None
+        self.tema = None         # tema escolhido no Dicionário
         self.toast = False
         self.alvo = None
+        self.nivel = 1           # nível escolhido para a próxima viagem
+        self.desbloqueou = False # a última vitória abriu um nível novo
         self.res = None          # resultado da última resposta
         self.kand_visto = None   # posição animada do Kandengue no mapa
         self.transicao = 0.0
@@ -116,6 +121,7 @@ class App:
                 if not 0 <= p.jogador < len(jogadores):
                     raise ValueError("jogador inválido")
                 self.partida = p
+                p.escolhas = self.hist().escolhas
         except (KeyError, TypeError, ValueError, AttributeError):
             self.partida = None
         # saiu depois de acertar, antes de «Continuar viagem»
@@ -242,8 +248,18 @@ class App:
         self.gravar()
 
     # -- partida --
-    def novo_jogo(self):
-        self.partida = Partida(self.mapa, jogador=self.sel)
+    def escolher_nivel(self):
+        """Depois de escolher o jogador: propõe o nível mais alto que já abriu."""
+        self.nivel = self.historico.setdefault(self.sel, Historico()).nivel_max
+        self.ir("nivel")
+
+    def novo_jogo(self, nivel=1):
+        h = self.historico.setdefault(self.sel, Historico())
+        self.nivel = nivel
+        self.desbloqueou = False
+        avanco = config.NIVEIS[nivel]["avanco"] + aprendizagem.ajuste_avanco(h)
+        self.partida = Partida(self.mapa, jogador=self.sel, avanco=avanco, nivel=nivel,
+                               escolhas=h.escolhas)
         self.toast = False
         self.ecra_desafio = None
         self.kand_visto = None
@@ -252,14 +268,15 @@ class App:
 
     def comecar_viagem(self):
         """«Começar»: quem joga pela primeira vez vê antes «Como se joga»."""
-        self.novo_jogo()
+        self.novo_jogo(self.nivel)
         h = self.hist()
         if not h.jogos and not h.vistas:
             self.anterior = "mapa"
             self.ir("como")
 
-    def comecar_outra(self):
-        self.novo_jogo()
+    def comecar_outra(self, nivel=None):
+        self.sel = self.partida.jogador
+        self.novo_jogo(nivel or self.partida.nivel)
 
     def entrar_paragem(self, no):
         self.alvo = no
@@ -276,12 +293,14 @@ class App:
             return
         no, self.alvo = self.alvo, None
         p, h = self.partida, self.hist()
+        h.registar_escolha(p.pos, no)
         p.avancar(no)
-        palavra = None
-        if desafios.tipo(no) != "cruzadas":
-            palavra = desafios.escolher_palavra(no, h, p.usadas)
-            p.usadas.append(palavra)
-        s = desafios.spec(no, palavra)
+        if desafios.tipo(no) == "cruzadas":
+            s = desafios.spec(no, grelha=desafios.grelha_nova(h, p.usadas, p.nivel))
+        else:
+            palavra = desafios.escolher_palavra(no, h, p.usadas, p.nivel)
+            s = desafios.spec(no, palavra, p.nivel)
+        p.usadas += desafios.palavras_do_desafio(s)
         p.desafio = {"no": no, "spec": s, "tentativas": 0, "pistas": 0,
                      "resolvido": False, "extra": {}}
         self.toast = False
@@ -298,11 +317,15 @@ class App:
         s = self.partida.desafio["spec"]
         palavras = desafios.palavras_do_desafio(s)
         ganho = self.partida.acertar(palavras, tentativas, pistas)
+        embalo = self.partida.contar_embalo(tentativas)
         for p in palavras:
             self.hist().registar_acerto(p)
         self.partida.desafio["resolvido"] = True
         self.res = {"certo": True, "ganho": ganho, "lista": desafios.lista_acerto(s),
                     "nota": desafios.nota_acerto(s)}
+        if embalo:
+            self.res["nota"] = ("Vais embalado! O Kandengue perde 1 turno. "
+                                + self.res["nota"]).strip()
         self.audio.tocar("certo")
         self.abrir_modal("certo")
         self.gravar()
@@ -325,6 +348,8 @@ class App:
         if not self.partida.terminar():
             return False
         self.hist().registar_jogo(self.partida.certas)
+        self.desbloqueou = (self.partida.ganhou
+                            and self.hist().registar_vitoria(self.partida.nivel))
         return True
 
     def continuar_viagem(self):

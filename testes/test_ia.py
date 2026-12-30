@@ -23,7 +23,7 @@ class TestAEstrela(unittest.TestCase):
 
 class TestCruzadas(unittest.TestCase):
     def test_solucao_do_guia(self):
-        self.assertEqual(csp.resolver(csp.POSICOES, list(desafios.PALAVRAS)),
+        self.assertEqual(csp.resolver(csp.POSICOES, desafios.GUIA),
                          {"H": "muxima", "V1": "kima", "V2": "kamba", "V3": "menya"})
 
     def test_sem_solucao(self):
@@ -40,6 +40,7 @@ class TestPlural(unittest.TestCase):
             s = desafios.spec("H", palavra)
             self.assertIn(s["certa"], s["opcoes"])
             self.assertEqual(len(set(s["opcoes"])), 3)
+            self.assertEqual(s["certa"], desafios.PALAVRAS[palavra]["plural"])
 
 
 class TestPrevisao(unittest.TestCase):
@@ -61,10 +62,36 @@ class TestPrevisao(unittest.TestCase):
         self.assertEqual(desafios.escolher_palavra("B", h), "kamba")
         self.assertNotEqual(desafios.escolher_palavra("B", h, ["kamba"]), "kamba")
 
+    def test_niveis_trazem_palavras_novas(self):
+        por_nivel = [set(desafios.candidatas("cartoes", n)) for n in (1, 2, 3)]
+        self.assertTrue(por_nivel[0] < por_nivel[1] < por_nivel[2])
+        self.assertTrue(set(desafios.GUIA) <= por_nivel[0])
+        self.assertEqual(len({d["significado"] for d in desafios.PALAVRAS.values()}),
+                         len(desafios.PALAVRAS))
+
+    def test_cruzadas_mudam_e_tem_sempre_solucao(self):
+        h = Historico()
+        self.assertEqual(set(desafios.grelha_nova(h)["palavras"]),
+                         {"muxima", "menya", "kima", "kamba"})
+        for p in desafios.GUIA:
+            h.registar_acerto(p)
+        for nivel in (1, 2, 3):
+            vistas = set()  # como a jogar: cada grelha acertada muda a seguinte
+            for _ in range(20):
+                g = desafios.grelha_nova(h, (), nivel)
+                self.assertEqual(len(set(g["palavras"])), 4)
+                self.assertTrue(set(g["palavras"]) <= set(desafios.candidatas("", nivel)))
+                vistas.add(tuple(g["palavras"]))
+                for p in g["palavras"]:
+                    h.registar_acerto(p)
+            self.assertGreater(len(vistas), 3)
+
     def test_todas_as_palavras_dao_desafios_validos(self):
-        for no in desafios.POR_NO:
-            for p in desafios.candidatas(desafios.tipo(no)):
-                s = desafios.spec(no, p)
+        casos = [(no, p, n) for no in desafios.POR_NO for n in (1, 2, 3)
+                 for p in desafios.candidatas(desafios.tipo(no), n)]
+        for no, p, nivel in casos:
+            with self.subTest(no=no, palavra=p, nivel=nivel):
+                s = desafios.spec(no, p, nivel)
                 if s["tipo"] == "cartoes":
                     self.assertEqual(len(set(s["opcoes"])), 4)
                 if s["tipo"] == "forma":

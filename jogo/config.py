@@ -23,6 +23,30 @@ FPS = 60
 # erros); com 0 só ganha quem fizer o melhor caminho sem errar.
 AVANCO_JOGADOR = 2
 
+# Níveis: cada um dá ao Kandengue mais inteligência e tira ajudas ao jogador.
+#   avanco      turnos que o jogador anda antes de o Kandengue partir
+#   chuva       ligações com chuva (+1 turno para os dois), que muda a cada paragem
+#   armadilhas  quantas o Kandengue pode usar (só atrasam o jogador)
+#   aprende     prevê o jogador pelas escolhas anteriores (Expectimax) em vez de
+#               supor que joga sempre o melhor (Minimax)
+#   pistas      máximo por desafio (None = sem limite)
+#   fixas       letras já postas em «Forma a palavra»
+#   inverso     cartões do português para o kimbundu
+#   embalo      acertos seguidos à primeira que fazem o Kandengue perder 1 turno
+NIVEIS = {
+    1: {"nome": "Fácil", "avanco": AVANCO_JOGADOR, "chuva": 0, "armadilhas": 0,
+        "aprende": False, "pistas": None, "fixas": 2, "inverso": False,
+        "embalo": None},
+    2: {"nome": "Médio", "avanco": 2, "chuva": 2, "armadilhas": 1,
+        "aprende": False, "pistas": 1, "fixas": 1, "inverso": False,
+        "embalo": 3},
+    3: {"nome": "Difícil", "avanco": 2, "chuva": 3, "armadilhas": 2,
+        "aprende": True, "pistas": 0, "fixas": 0, "inverso": True,
+        "embalo": 2},
+}
+CHUVA_CUSTA = 1
+ARMADILHA_CUSTA = 2
+
 # Pontos
 PONTOS_PRIMEIRA = 10   # certo à primeira
 PONTOS_SEGUNDA = 5     # certo à segunda

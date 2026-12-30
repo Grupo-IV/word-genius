@@ -11,8 +11,7 @@ import pygame
 
 from ecras.base import Ecra
 from ecras.quem import avatar
-from ia import astar
-from jogo import angola, desafios
+from jogo import angola, config, desafios
 from ui import componentes as c
 from ui import desenho, recursos, tema
 from ui.mapa_angola import VISTA_ANGOLA, VISTA_VIAGEM, MapaAngola
@@ -44,7 +43,7 @@ class CartaoParagem(c.Botao):
                 tema.PRETO, ancora="midleft")
         c.texto(surf, desafios.nome(self.no), (r.x + 74, r.y + 48), tema.NUNITO_BOLD, 16,
                 tema.CINZA, ancora="midleft")
-        custo = mapa.custo(self.app.partida.pos, self.no)
+        custo = self.app.partida.mapa_jogador().custo(self.app.partida.pos, self.no)
         c.texto(surf, _turnos(custo), (r.x + 74, r.y + 70), tema.NUNITO_XBOLD, 16,
                 tema.VERMELHO_ESCURO, ancora="midleft")
 
@@ -56,7 +55,8 @@ class Mapa(Ecra):
         self.partida = self.app.partida
         self.em_viagem = self.partida is not None and not self.partida.fim
         self.modo = "viagem" if self.em_viagem else "explorar"
-        self.rota_kand = astar.caminho_kandengue(self.app.mapa)
+        self.estradas = self.partida.mapa_jogador() if self.em_viagem else self.app.mapa
+        self.falta = self.partida.falta_kandengue() if self.em_viagem else 0
         self.mapa = MapaAngola(QUADRO, VISTA_ANGOLA)
         self.mapa.viagem = self.em_viagem
         self._rotas_fis = None   # (chave, imagem) dos trajectos
@@ -103,6 +103,10 @@ class Mapa(Ecra):
 
         base = PAINEL.bottom - 20 - 56
         if self.modo == "viagem":
+            self.botoes.append(c.Botao(
+                (PAINEL.right - 20 - 44, PAINEL.y + 340, 44, 44), "IA",
+                lambda: self.app.abrir_modal("pensar"), fundo=tema.DOURADO,
+                cor_texto=tema.PRETO, raio=22, tamanho=19))
             if self.viagem is None:
                 y = PAINEL.y + 122
                 for no in self._abertos():
@@ -251,6 +255,7 @@ class Mapa(Ecra):
             self._rotas(surf)
             self._paragens(surf)
             self._marcadores(surf)
+            self._legenda(surf)
         else:
             self.mapa.desenhar_nomes(surf)
         self._etiqueta_rato(surf)
@@ -323,7 +328,7 @@ class Mapa(Ecra):
         feitas = set(zip(cam, cam[1:]))
         ordem = {"futura": 0, "feita": 1, "aberta": 2}
         lista = []
-        for a, viz in self.app.mapa.ligacoes.items():
+        for a, viz in self.estradas.ligacoes.items():
             for b, custo in viz.items():
                 estado = ("feita" if (a, b) in feitas else
                           "aberta" if a == self.partida.pos else "futura")
@@ -366,9 +371,31 @@ class Mapa(Ecra):
                 desenho.circle(surf, tema.PRETO, meio, 15)
                 desenho.circle(surf, tema.DOURADO, meio, 12.5)
                 c.texto(surf, custo, meio, tema.FREDOKA_BOLD, 17, tema.PRETO, ancora="center")
-            elif estado == "futura":
+            elif estado == "futura" and not self._sinal(a + b):
                 desenho.circle(surf, tema.CREME, meio, 10)
                 c.texto(surf, custo, meio, tema.FREDOKA_SEMI, 15, tema.CINZA, ancora="center")
+            if estado != "feita" and self._sinal(a + b):
+                desenho.circle(surf, tema.CREME, meio, 16)
+                desenho.circle(surf, self._sinal(a + b), meio, 13.5)
+                c.texto(surf, custo, meio, tema.FREDOKA_BOLD, 17, tema.BRANCO, ancora="center")
+
+    def _sinal(self, lig):
+        """Cor do custo numa ligação com armadilha ou chuva; None se não tiver."""
+        if lig in self.partida.armadilhas:
+            return tema.VERMELHO
+        return tema.AZUL if lig in self.partida.chuva else None
+
+    def _legenda(self, surf):
+        if self.partida.nivel == 1:
+            return
+        x, y = QUADRO.x + 18, QUADRO.bottom - 18 - 66
+        desenho.rect(surf, tema.BRANCO, (x, y, 164, 66), border_radius=18)
+        for i, (cor, s) in enumerate((
+                (tema.AZUL, f"Chuva: +{config.CHUVA_CUSTA}"),
+                (tema.VERMELHO, f"Armadilha: +{config.ARMADILHA_CUSTA}"))):
+            desenho.circle(surf, cor, (x + 20, y + 20 + i * 26), 8)
+            c.texto(surf, s, (x + 36, y + 20 + i * 26), tema.NUNITO_XBOLD, 16, tema.PRETO,
+                    ancora="midleft")
 
     def _paragens(self, surf):
         abertos = self._abertos() if self.viagem is None else {}
@@ -415,12 +442,11 @@ class Mapa(Ecra):
 
     def _pos_kandengue(self):
         e = self.app.kand_visto
-        for a, b in zip(self.rota_kand, self.rota_kand[1:]):
-            custo = self.app.mapa.custo(a, b)
+        for a, b, custo in self.partida.rival.trocos:
             if e < custo:
                 return self._na_curva(a, b, e / custo)
             e -= custo
-        return self._tela(self.app.mapa.chegada)
+        return self._tela(self.partida.rival.pos)
 
     def _marcadores(self, surf):
         raio = self._raio()
@@ -466,7 +492,7 @@ class Mapa(Ecra):
         y = PAINEL.y + 340
         fig = recursos.figura("kandengue.png", (44, 44))
         surf.blit(fig, (x, y))
-        falta = p.custo_melhor - p.progresso_kandengue()
+        falta = self.falta
         espera = p.avanco_restante()
         if p.rival_primeiro:
             estado = "Já chegou a Malanje"
@@ -482,13 +508,25 @@ class Mapa(Ecra):
                 ancora="midleft")
         trilho = pygame.Rect(x, y + 56, larg, 14)
         desenho.rect(surf, tema.BEGE, trilho, border_radius=7)
-        feito = self.app.kand_visto / p.custo_melhor
+        feito = self.app.kand_visto / max(1, p.progresso_kandengue() + falta)
         if feito > 0:
             desenho.rect(surf, tema.PRETO, (x, trilho.y, max(14, larg * feito), 14),
                          border_radius=7)
         # curiosidade da província onde está
         prov = angola.PROVINCIAS[angola.REGIAO_PROVINCIA[self.app.mapa.regiao(p.pos)]]
         caixa = pygame.Rect(x, y + 86, larg, PAINEL.bottom - 20 - (y + 86))
+        nova = p.decisao["ligacao"] if p.decisao else None
+        if nova:
+            desenho.rect(surf, tema.ROSA_SUAVE, caixa, border_radius=20)
+            c.texto(surf, "Cuidado, armadilha!", (caixa.x + 16, caixa.y + 22),
+                    tema.FREDOKA_SEMI, 18, tema.VERMELHO_TEXTO, ancora="midleft")
+            de, para = (self.app.mapa.nome(n) for n in nova)
+            c.texto_multilinha(
+                surf, f"O Kandengue pôs uma armadilha entre {de} e {para}. Se passares "
+                f"por lá, gastas mais {config.ARMADILHA_CUSTA} turnos.",
+                (caixa.x + 16, caixa.y + 38), tema.NUNITO_BOLD, 16, tema.PRETO,
+                caixa.width - 32, entrelinha=1.28)
+            return
         desenho.rect(surf, tema.AMARELO_SUAVE, caixa, border_radius=20)
         c.texto(surf, f"Estás em {prov['nome']}", (caixa.x + 16, caixa.y + 22),
                 tema.FREDOKA_SEMI, 18, tema.PRETO, ancora="midleft")

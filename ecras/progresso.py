@@ -88,7 +88,7 @@ class Progresso(Ecra):
         for item in itens:
             c.texto(surf, item["palavra"], (r.x + 28, y), tema.FREDOKA_BOLD, 24,
                     tema.PRETO, ancora="midleft")
-            trilho = pygame.Rect(r.x + 140, y - 12, r.width - 140 - 90, 24)
+            trilho = pygame.Rect(r.x + 190, y - 12, r.width - 190 - 90, 24)
             desenho.rect(surf, tema.BEGE, trilho, border_radius=12)
             cheio = pygame.Rect(trilho.x, trilho.y, int(trilho.width * item["valor"] / 100), 24)
             desenho.rect(surf, tema.VERMELHO, cheio, border_radius=12)

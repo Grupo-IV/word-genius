@@ -4,7 +4,7 @@ import pygame
 
 from ecras.base import Ecra
 from ia import astar
-from jogo import desafios
+from jogo import config, desafios
 from ui import componentes as c
 from ui import desenho, recursos, tema
 
@@ -30,6 +30,11 @@ def fluxo_chips(surf, rect, palavras_signif, bg, topo):
         if x + larg > rect.right and x > rect.x:
             x = rect.x
             y += 46
+            if y + 36 > rect.bottom:  # não cabem mais: diz quantas faltam
+                mostradas = palavras_signif.index((palavra, sig))
+                c.texto(surf, f"+{len(palavras_signif) - mostradas}", (rect.right, topo - 42),
+                        tema.FREDOKA_SEMI, 21, tema.CINZA, ancora="midright")
+                return
         chip_palavra(surf, x, y, palavra, sig, bg)
         x += larg + 10
     if not palavras_signif:
@@ -51,18 +56,27 @@ class Resultado(Ecra):
                     fundo=tema.VERMELHO, cor_texto=tema.BRANCO, icone="ic_play",
                     raio=32, tamanho=21),
         ]
-        total = sum(b.rect.width for b in self.botoes) + 32
+        p = self.app.partida
+        if p.ganhou and p.nivel + 1 in config.NIVEIS:
+            self.botoes[-1] = c.Botao((0, 0, 220, 60), "Jogar de novo", self.app.comecar_outra,
+                                      fundo=tema.BRANCO, cor_texto=tema.PRETO,
+                                      borda=tema.PRETO, esp_borda=3, raio=32, tamanho=21)
+            self.botoes.append(c.Botao(
+                (0, 0, 220, 60), f"Ir ao nível {p.nivel + 1}",
+                lambda: self.app.comecar_outra(p.nivel + 1), icone="ic_play", raio=32,
+                tamanho=21))
+        total = sum(b.rect.width for b in self.botoes) + 16 * (len(self.botoes) - 1)
         x = 640 - total // 2
         for b in self.botoes:
             b.rect.topleft = (x, 648)
             x += b.rect.width + 16
 
-    def _rota(self, surf, caminho, cx, cy):
+    def _rota(self, surf, caminho, custos, cx, cy):
         """Desenha a rota (círculos de região com custos) terminando em cx (direita)."""
         itens = []
         for i, no in enumerate(caminho):
             reg = tema.REGIOES[self.app.mapa.regiao(no)]
-            custo = self.app.mapa.custo(caminho[i - 1], no) if i > 0 else None
+            custo = custos[i - 1] if i > 0 else None
             itens.append((reg, custo))
         larg = len(itens) * 54 + (len(itens) - 1) * 74
         x = cx - larg
@@ -110,12 +124,16 @@ class Resultado(Ecra):
             s = "turno" if p.erros == 1 else "turnos"
             c.texto(surf, f"Perdeste {p.erros} {s}", (cam.x + 30, cam.y + 52),
                     tema.NUNITO_BOLD, 18, tema.VERMELHO_ESCURO, ancora="midleft")
-        self._rota(surf, p.caminho, cam.right - 30, cam.y + 42)
+        self._rota(surf, p.caminho, p.custos, cam.right - 30, cam.y + 42)
         desenho.rect(surf, tema.BEGE_LINHA2, (cam.x + 20, cam.centery, cam.width - 40, 2))
         c.texto(surf, f"Melhor caminho: {p.custo_melhor} turnos", (cam.x + 30, cam.bottom - 40),
                 tema.FREDOKA_SEMI, 23, tema.PRETO, ancora="midleft")
-        self._rota(surf, astar.melhor_caminho(self.app.mapa), cam.right - 30,
-                   cam.bottom - 40)
+        if p.nivel > 1:
+            c.texto(surf, "sem chuva nem armadilhas", (cam.x + 30, cam.bottom - 16),
+                    tema.NUNITO_BOLD, 17, tema.CINZA, ancora="midleft")
+        melhor = astar.melhor_caminho(self.app.mapa)
+        self._rota(surf, melhor, [self.app.mapa.custo(a, b) for a, b in
+                                  zip(melhor, melhor[1:])], cam.right - 30, cam.bottom - 40)
 
         for b in self.botoes:
             b.desenhar(surf)

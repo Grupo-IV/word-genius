@@ -39,7 +39,7 @@ class Quem(Ecra):
             c.Botao((0, 628, 200, 66), "Voltar", lambda: self.app.ir("inicio"),
                     fundo=tema.BRANCO, cor_texto=tema.PRETO, borda=tema.PRETO,
                     esp_borda=3, raio=32, tamanho=23),
-            c.Botao((0, 628, 260, 66), "Começar", self.app.comecar_viagem,
+            c.Botao((0, 628, 260, 66), "Continuar", self.app.escolher_nivel,
                     fundo=tema.VERMELHO, cor_texto=tema.BRANCO, icone="ic_play",
                     raio=32, tamanho=23),
         ]

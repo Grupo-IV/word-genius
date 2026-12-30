@@ -4,9 +4,10 @@ Jogo educativo em Python + Pygame para aprender palavras do kimbundu numa
 viagem pelo mapa. O jogador avança de paragem em paragem, resolve desafios de
 vocabulário e tenta chegar ao destino antes do Kandengue.
 
-O jogo está completo: começa com a abertura do Grupo 4, tem um mapa
-interactivo de Angola, quatro tipos de desafio com inteligência artificial,
-som e música, e guarda o progresso de cada jogador.
+O Kandengue é controlado por inteligência artificial: planeia o caminho, decide
+onde pôr armadilhas e aprende com as escolhas do jogador. A explicação completa,
+ponto por ponto do enunciado, está em
+[docs/relatorio-ia.md](docs/relatorio-ia.md).
 
 ## Requisitos
 
@@ -47,7 +48,8 @@ computadores mais lentos).
 
 ### Como se joga
 
-1. Em **Novo jogo**, escolhe um jogador (ou cria um).
+1. Em **Novo jogo**, escolhe um jogador (ou cria um) e o nível. Ganhar uma viagem
+   abre o nível seguinte.
 2. No **mapa**, clica numa paragem vizinha para viajar. Cada ligação custa
    turnos.
 3. Resolve o **desafio** da paragem. Acertar à primeira dá 10 pontos, à segunda
@@ -57,11 +59,24 @@ computadores mais lentos).
    empate, ganha o jogador.
 6. No **resultado** vês o teu caminho, o melhor caminho e as palavras aprendidas.
 
-O Kandengue só parte depois de o jogador gastar 2 turnos.
+O Kandengue só parte depois de o jogador gastar 2 turnos (3, para quem erra muito).
+
+### Níveis
+
+| Nível | Kandengue | Chuva | Pistas por desafio |
+|---|---|---|---|
+| 1. Fácil | Segue o caminho mais curto (A*) | Não | Sem limite |
+| 2. Médio | Põe 1 armadilha, com Minimax | 2 estradas | 1 |
+| 3. Difícil | Põe 2 armadilhas, prevendo as tuas escolhas | 3 estradas | Nenhuma |
+
+A chuva custa mais 1 turno aos dois; a armadilha custa mais 2, só ao jogador. Nos
+níveis 2 e 3, acertar vários desafios seguidos à primeira (3 e 2) faz o Kandengue
+perder 1 turno. O botão **IA**, no mapa, mostra como ele está a pensar.
 
 ### Aprender
 
 - O Kota ensina cada palavra nova antes de a perguntar e explica cada erro.
+- São 55 palavras em seis temas: 21 no nível 1, 36 no 2 e todas no 3.
 - Quando já conheces a palavra de um desafio, o jogo escolhe a que prevê que
   podes errar, para a treinares.
 - No mapa, **Explorar** mostra a capital e uma curiosidade de cada província, e
@@ -80,33 +95,35 @@ Os testes das regras e da navegação correm sem abrir a janela:
 ```
 main.py            arranque, janela, resolução e ciclo do jogo
 jogo/              regras da partida, desafios, províncias e gravação (sem Pygame)
-ia/                A*, palavras cruzadas (CSP), regras do plural e previsão de erros
+ia/                adversário (A*, Minimax, Expectimax), aprendizagem, palavras
+                   cruzadas (CSP), regras do plural e previsão de erros
 ecras/             um ficheiro por ecrã
 ui/                desenho, tema, componentes, mapa, som, barra e janelas
 dados/             paragens, palavras, províncias e fronteiras (JSON)
 recursos/          imagens, tipos de letra e sons
 ferramentas/       geram as imagens, os sons e as fronteiras (não são precisas para jogar)
 testes/            regras, IA, navegação e partidas completas jogadas com cliques
-docs/              guia do jogo e protótipo de referência
+docs/              guia do jogo, relatório da IA e protótipo de referência
 ```
 
 ## Configuração
 
-As regras ajustáveis estão em `jogo/config.py`. Em particular,
-`AVANCO_JOGADOR` controla quantos turnos o jogador anda antes de o Kandengue
-começar a mexer-se (2, a proposta do guia).
+As regras ajustáveis estão em `jogo/config.py`. `NIVEIS` define a dificuldade de
+cada nível: avanço, chuva, armadilhas, pistas e o tipo de decisão do Kandengue.
 
 O progresso fica em `%LOCALAPPDATA%\WordGeniusAngola\gravacao.json`. Apagar esse
 ficheiro recomeça tudo do zero.
 
 ## O que falta
 
-- Rever as cinco palavras com um falante de kimbundu.
+- Rever as palavras com um falante de kimbundu. A lista, com a página de origem,
+  está em [docs/palavras.md](docs/palavras.md).
 - Gravar os sons das palavras: basta pôr `muxima.ogg` (ou `.wav`), etc., em
   `recursos/sons/palavras/` para o botão «Ouvir» funcionar.
 
 ## Fontes
 
+- Palavras: A. de Assis Júnior, *Dicionário Kimbundu-Português*.
 - Fronteiras: [Natural Earth](https://www.naturalearthdata.com), domínio público.
   O mapa usa as 18 províncias anteriores à divisão administrativa de 2024.
 - Personagens e cenas: originais, desenhadas por `ferramentas/gerar_personagens.py`.

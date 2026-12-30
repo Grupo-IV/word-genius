@@ -17,7 +17,7 @@ A versão 1 pedia um protótipo visual. Esta versão descreve o jogo final, em P
 | Ordem das respostas | A certa vinha primeiro | Baralhada em cada desafio | No protótipo |
 | Botão «Pista (−2)» | Só dizia o custo | Tem um efeito definido em cada desafio | No protótipo |
 | Kandengue chega primeiro | Não dizia o que acontece ao jogador | O jogador continua até à Chegada e só depois vê o resultado | No protótipo |
-| Filtro do dicionário | Por região | Sem Luanda, que não tem desafios | No protótipo |
+| Filtro do dicionário | Por região | Por tema, porque cada palavra pode sair em qualquer região | No jogo |
 | Gravação | Durante a partida | Jogadores, partida e progresso ficam guardados em ficheiro | Por programar |
 | Avanço do jogador | Não existia | 2 turnos de avanço, para a vitória ficar ao alcance | Por decidir |
 
@@ -117,11 +117,11 @@ Respostas: **atu**, mitu, imutu. Em caso de erro, o Kota diz: «Quase! «mutu» 
 
 - O tipo é novo: não aparece no ecrã, mas as regras do plural precisam dele.
 - Uma palavra fica descoberta quando o jogador acerta no desafio dela. Até lá aparece «Por descobrir».
-- Nenhuma palavra nova entra sem confirmação de um falante de kimbundu. As cinco actuais também precisam dessa revisão.
+- Estas cinco são as primeiras que o jogo ensina. O jogo tem agora 55, tiradas do dicionário de Assis Júnior. A lista completa está em `docs/palavras.md` e **falta confirmá-la com um falante de kimbundu**.
 
 ## Inteligência artificial
 
-O jogo usa quatro técnicas, cada uma ligada a algo que o jogador vê. É esta a parte que o protótipo não tem.
+O jogo usa seis técnicas, cada uma ligada a algo que o jogador vê. É esta a parte que o protótipo não tem.
 
 | Técnica | Onde aparece no jogo | Ficheiro |
 | --- | --- | --- |
@@ -129,6 +129,10 @@ O jogo usa quatro técnicas, cada uma ligada a algo que o jogador vê. É esta a
 | Satisfação de restrições (CSP) | Palavras cruzadas | `ia/csp.py` |
 | Sistema de regras | Explicações do Kota sobre o plural | `ia/regras.py` |
 | Previsão probabilística | «O jogo prevê que podes errar» | `ia/previsao.py` |
+| Minimax e Expectimax | Armadilhas do Kandengue nos níveis 2 e 3 | `ia/adversario.py` |
+| Aprendizagem | Previsão do caminho que o jogador escolhe | `ia/aprendizagem.py` |
+
+A versão actual da IA e dos três níveis está descrita em `docs/relatorio-ia.md`.
 
 ### Procura A\*
 
@@ -167,7 +171,7 @@ As regras são avaliadas por ordem, com o prefixo e o tipo da palavra:
 3. Se começa por ki-, retira o k: kima, ima.
 4. Se nenhuma regra se aplica, o plural é «—»: menya, kamba.
 
-O Kota explica a regra que foi usada. As regras descrevem estas cinco palavras e não o kimbundu todo.
+O Kota explica a regra que foi usada. As regras descrevem as palavras do jogo e não o kimbundu todo. Com as palavras novas há mais duas: ka- passa a tu- nas coisas pequenas, e um grupo de palavras junta ji- no início.
 
 ### Previsão de erro
 
@@ -191,7 +195,7 @@ O modelo de todos os ecrãs é o [protótipo no Claude Design](https://claude.ai
 | 11 | Resposta errada | Explicação do Kota, «Perdeste 1 turno», «Tentar de novo» |
 | 12 | Fim | «Chegaste primeiro!» ou «O Kandengue chegou primeiro» |
 | 13 | Resultado | Pontos, palavras aprendidas e a rever, os dois caminhos comparados |
-| 14 | Dicionário | Pesquisa sem distinguir acentos e filtro por região |
+| 14 | Dicionário | Pesquisa sem distinguir acentos e filtro por tema |
 | 15 | Progresso | Palavras dominadas e difíceis, respostas certas por jogo, previsão |
 | 16 | Pausa e definições | Som, Música, Continuar, Como se joga, Sair para o Início |
 
@@ -219,7 +223,7 @@ As regras e a IA ficam separadas do desenho dos ecrãs, para poderem ser testada
 | --- | --- |
 | `main.py` | Abre a janela, trata os eventos e muda de ecrã |
 | `dados/mapa.json` | Paragens, regiões, posições e custos |
-| `dados/palavras.json` | Dicionário: palavra, significado, plural, tipo, regiões |
+| `dados/palavras.json` | Dicionário: palavra, significado, plural, tipo, tema, nível, página de origem |
 | `jogo/partida.py` | Turnos, pontos, Kandengue, vitória e derrota |
 | `jogo/desafios.py` | Os quatro desafios, as pistas e a correcção |
 | `jogo/gravacao.py` | Guarda e lê jogadores, partida e progresso em JSON |
@@ -259,7 +263,7 @@ A etapa 2 é o ponto mais importante: a partir daí já existe um jogo que se po
 - [ ] Uma partida completa chega ao fim com vitória e outra com derrota
 - [ ] O A\* devolve A-C-E-G-J-K com custo 7
 - [ ] O CSP preenche a grelha e o jogo aceita as respostas certas
-- [ ] As regras dão o plural certo para as cinco palavras
+- [ ] As regras dão o plural certo para todas as palavras
 - [ ] A previsão muda depois de um erro e depois de um acerto
 - [ ] Ao fechar e abrir o jogo, «Continuar» retoma a partida
 - [ ] Todos os botões funcionam e todos os ecrãs têm saída

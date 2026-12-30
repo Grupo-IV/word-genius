@@ -29,6 +29,12 @@ def texto(surf, s, pos, ficheiro, tamanho, cor, *, ancora="topleft"):
     return rect
 
 
+def tamanho_que_cabe(s, ficheiro: str, tamanho: int, largura_max: int) -> int:
+    """O maior tamanho de letra, até ``tamanho``, em que o texto cabe numa linha."""
+    larg = recursos.fonte(ficheiro, tamanho).size(str(s))[0]
+    return tamanho if larg <= largura_max else int(tamanho * largura_max / larg)
+
+
 def quebrar(s: str, ficheiro: str, tamanho: int, largura_max: int) -> list[str]:
     fonte = recursos.fonte(ficheiro, tamanho)
     linhas, atual = [], ""
