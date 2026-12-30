@@ -35,6 +35,7 @@ _MODAIS = {
     "errado": ("ui.janelas", "RespostaErrada"),
     "pausa": ("ui.janelas", "Pausa"),
     "pensar": ("ui.pensar", "Pensar"),
+    "pensar_kota": ("ui.pensar", "PensarKota"),
 }
 
 DEFINICOES = {"som": True, "musica": True, "ecra_inteiro": False, "qualidade": "auto"}
@@ -81,6 +82,7 @@ class App:
             "definicoes": self.abrir_pausa,
         })
         self.modal = None
+        self.modal_anterior = None  # janela a que se volta depois da do Kota
         self.ecra = None
         self.ecra_desafio = None
         self._fundo = None       # (modal, ecrã escurecido) enquanto há uma janela
@@ -161,7 +163,7 @@ class App:
         return self.em_curso and self.partida.desafio is not None
 
     def ir(self, nome):
-        self.modal = None
+        self.modal = self.modal_anterior = None
         self.novo = False
         self.ecra = _carregar(_ECRAS, nome)(self)
         self.transicao = DUR_TRANSICAO
@@ -221,7 +223,17 @@ class App:
         self.modal = _carregar(_MODAIS, nome)(self)
 
     def fechar_modal(self):
-        self.modal = None
+        self.modal, self.modal_anterior = self.modal_anterior, None
+
+    def ver_raciocinio(self):
+        """Mostra a inferência do Kota por cima da resposta e depois volta a ela."""
+        anterior = self.modal
+        self.abrir_modal("pensar_kota")
+        self.modal_anterior = anterior
+
+    @staticmethod
+    def _plural_de(s):
+        return s["palavra"] if s["tipo"] == "plural" else None
 
     # -- jogadores --
     def escolher_jogador(self, i):
@@ -322,7 +334,7 @@ class App:
             self.hist().registar_acerto(p)
         self.partida.desafio["resolvido"] = True
         self.res = {"certo": True, "ganho": ganho, "lista": desafios.lista_acerto(s),
-                    "nota": desafios.nota_acerto(s)}
+                    "nota": desafios.nota_acerto(s), "plural_de": self._plural_de(s)}
         if embalo:
             self.res["nota"] = ("Vais embalado! O Kandengue perde 1 turno. "
                                 + self.res["nota"]).strip()
@@ -334,7 +346,8 @@ class App:
         rival = self.partida.errar(palavras)
         for p in palavras:
             self.hist().registar_erro(p)
-        self.res = {"certo": False, "msg": mensagem, "rival": rival}
+        self.res = {"certo": False, "msg": mensagem, "rival": rival,
+                    "plural_de": self._plural_de(self.partida.desafio["spec"])}
         self.audio.tocar("errado")
         self.abrir_modal("errado")
         self.gravar()

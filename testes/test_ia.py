@@ -1,5 +1,6 @@
 """Testes da inteligência artificial: A*, CSP, regras do plural e previsão."""
 
+import random
 import unittest
 
 from ia import astar, csp, previsao, regras
@@ -34,6 +35,27 @@ class TestPlural(unittest.TestCase):
     def test_regras_dao_o_plural_do_dicionario(self):
         for palavra, dados in desafios.PALAVRAS.items():
             self.assertEqual(regras.plural(palavra, dados["tipo"])[0], dados["plural"])
+
+    def test_encadeia_ate_ao_plural(self):
+        factos, disparadas = regras.inferir(regras.factos_iniciais("mutu", "pessoa"))
+        self.assertEqual([r.entao for r in disparadas],
+                         [(("classe", "mu-/a-"),), (("tira", "mu"), ("põe", "a")),
+                          (("tem", "plural"),)])
+        self.assertIn(("tem", "plural"), factos)
+
+    def test_a_ordem_das_regras_nao_muda_as_conclusoes(self):
+        sorte = random.Random(3)
+        for palavra, dados in desafios.PALAVRAS.items():
+            iniciais = regras.factos_iniciais(palavra, dados["tipo"])
+            esperado = regras.inferir(iniciais)[0]
+            self.assertLessEqual(len([f for f in esperado if f[0] == "classe"]), 1)
+            for _ in range(10):
+                baralhadas = sorte.sample(regras.REGRAS, len(regras.REGRAS))
+                self.assertEqual(regras.inferir(iniciais, baralhadas)[0], esperado)
+
+    def test_sem_regra_nao_inventa_plural(self):
+        self.assertEqual(regras.plural("kuenda", "verbo"), (regras.SEM_PLURAL, ""))
+        self.assertEqual(regras.explicar("kuenda", "verbo")[1], [])
 
     def test_opcoes_tem_a_certa_e_nao_repetem(self):
         for palavra in desafios.candidatas("plural"):

@@ -58,9 +58,25 @@ O «+1» (suavização de Laplace) evita probabilidades zero quando há poucos d
 ## Outras partes da IA
 
 - **Satisfação de restrições:** a grelha das palavras cruzadas é resolvida por retrocesso. Começa pela posição com menos opções (MRV) e usa verificação antecipada.
-- **Sistema de regras:** forma o plural pelo prefixo e pelo tipo da palavra, e o Kota explica a regra usada.
+- **Agente lógico:** o Kota parte dos factos (início e tipo da palavra) e aplica regras «se… então…» com encadeamento para a frente, até não haver conclusões novas. Está explicado na secção seguinte.
 - **Previsão de erros:** a probabilidade de errar uma palavra é (erros + 1) / (respostas + 2). O jogo escolhe a palavra que o jogador tem mais probabilidade de errar. As palavras novas começam em 50%, por isso aparecem antes das que ele já sabe. A mesma ordem decide que palavras entram na grelha das cruzadas.
 - **Ajuda adaptada:** se a taxa de erro estimada passar de 40%, depois de pelo menos 6 respostas, o Kandengue dá mais 1 turno de avanço.
+
+## O Kota como agente lógico
+
+- **Base de factos:** pares como («começa por», «mu») e («é», «pessoa»).
+- **Base de regras:** 18 regras «se… então…», em três passos: do início e do tipo para a classe; da classe para o que se tira e se põe; e daí para «tem plural».
+- **Inferência:** encadeamento para a frente. Cada conclusão entra na base de factos e pode disparar outra regra. A ordem das regras não altera as conclusões, e há um teste que o confirma.
+
+Exemplo com «mutu» (pessoa):
+
+| Passo | Se | Então |
+|---|---|---|
+| 1 | começa por mu- e é uma pessoa | é da classe mu-/a- |
+| 2 | é da classe mu-/a- | tira mu- e põe a- |
+| 3 | tira mu- e põe a- | tem plural |
+
+Conclusão: o plural de «mutu» é «atu». No jogo, o botão **Como pensa o Kota** mostra esta cadeia depois de cada resposta ao desafio do plural (Quibala ou Cacuso).
 
 ## Desafios progressivos
 

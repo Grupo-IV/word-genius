@@ -75,7 +75,8 @@ perder 1 turno. O botão **IA**, no mapa, mostra como ele está a pensar.
 
 ### Aprender
 
-- O Kota ensina cada palavra nova antes de a perguntar e explica cada erro.
+- O Kota ensina cada palavra nova antes de a perguntar e explica cada erro. No
+  desafio do plural, **Como pensa o Kota** mostra os factos e as regras que usou.
 - São 55 palavras em seis temas: 21 no nível 1, 36 no 2 e todas no 3.
 - Quando já conheces a palavra de um desafio, o jogo escolhe a que prevê que
   podes errar, para a treinares.

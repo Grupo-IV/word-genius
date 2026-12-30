@@ -1,9 +1,9 @@
-"""Janela «Como pensa o Kandengue»: mostra os números verdadeiros da IA."""
+"""Janelas que mostram o raciocínio verdadeiro da IA: a do Kandengue e a do Kota."""
 
 import pygame
 
-from ia import aprendizagem
-from jogo import config
+from ia import aprendizagem, regras
+from jogo import config, desafios
 from ui import componentes as c
 from ui import desenho, recursos, tema
 from ui.janelas import Modal
@@ -62,15 +62,19 @@ def explicar(app) -> list[tuple[str, str, str]]:
 
 class Pensar(Modal):
     LARG = 860
+    TITULO, FIGURA = "Como pensa o Kandengue", "kandengue.png"
 
     def __init__(self, app):
-        self.partes = explicar(app)
+        self.partes = self.explicar(app)
         self.alturas = [54 + 27 * len(c.quebrar(t, tema.NUNITO_BOLD, 19, self.LARG - 72 - 40))
                         for _, _, t in self.partes]
         altura = 122 + sum(h + 12 for h in self.alturas) + 10 + 60 + 28
         self.rect = pygame.Rect((config.LARGURA - self.LARG) // 2,
                                 (config.ALTURA - altura) // 2, self.LARG, altura)
         super().__init__(app)
+
+    def explicar(self, app):
+        return explicar(app)
 
     def construir(self):
         self.botoes = [c.Botao((self.rect.centerx - 150, self.rect.bottom - 28 - 60, 300, 60),
@@ -79,9 +83,9 @@ class Pensar(Modal):
     def desenhar_dialogo(self, surf):
         r = self.rect
         desenho.rect(surf, tema.BRANCO, r, border_radius=34)
-        fig = recursos.figura("kandengue.png", (80, 80))
+        fig = recursos.figura(self.FIGURA, (80, 80))
         surf.blit(fig, (r.x + 36, r.y + 24))
-        c.texto(surf, "Como pensa o Kandengue", (r.x + 136, r.y + 64), tema.FREDOKA_BOLD, 34,
+        c.texto(surf, self.TITULO, (r.x + 136, r.y + 64), tema.FREDOKA_BOLD, 34,
                 tema.PRETO, ancora="midleft")
         y = r.y + 122
         for (titulo, tecnica, texto), h in zip(self.partes, self.alturas):
@@ -94,3 +98,16 @@ class Pensar(Modal):
             c.texto_multilinha(surf, texto, (caixa.x + 20, y + 40), tema.NUNITO_BOLD, 19,
                                tema.PRETO, caixa.width - 40, entrelinha=1.35)
             y += h + 12
+
+
+class PensarKota(Pensar):
+    """Os factos, as regras disparadas e a conclusão do desafio do plural."""
+    TITULO, FIGURA = "Como pensa o Kota", "kota.png"
+
+    def explicar(self, app):
+        palavra = app.res["plural_de"]
+        factos, passos, conclusao = regras.explicar(palavra, desafios.PALAVRAS[palavra]["tipo"])
+        return [("Factos", "O que sabe da palavra", factos),
+                *((f"Regra {i}", "Encadeamento para a frente", p)
+                  for i, p in enumerate(passos, 1)),
+                ("Conclusão", "Inferência", conclusao)]

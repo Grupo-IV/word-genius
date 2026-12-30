@@ -95,6 +95,32 @@ class TestNavegacao(unittest.TestCase):
         self.assertEqual(_modal(self.app), "RespostaErrada")
         self.assertEqual(self.app.partida.erros, 1)
 
+    def test_raciocinio_do_kota_volta_a_resposta(self):
+        self.app.novo_jogo()
+        self.app.partida.pos = "F"
+        self.app.entrar_paragem("H")  # paragem do desafio do plural
+        self.app.comecar_desafio()
+        surf = desenho.Superficie((1280, 720), opaca=True)
+        for responder, janela in (
+                (lambda: self.app.responder_errado("H", ["mutu"], "Quase!"), "RespostaErrada"),
+                (lambda: self.app.responder_certo("H", 1, 0), "RespostaCerta")):
+            responder()
+            next(b for b in self.app.modal.botoes if b.rotulo == "Como pensa o Kota").activar()
+            self.assertEqual(_modal(self.app), "PensarKota")
+            self.assertEqual(len(self.app.modal.partes), 5)  # factos, 3 regras, conclusão
+            self.app.desenhar(surf)
+            self.app.escape()
+            self.assertEqual(_modal(self.app), janela)
+        self.app.continuar_viagem()
+        self.assertIsNone(self.app.modal)
+
+    def test_so_o_plural_mostra_o_raciocinio(self):
+        self.app.novo_jogo()
+        self.app.entrar_paragem("C")
+        self.app.comecar_desafio()
+        self.app.responder_certo("C", 0, 0)
+        self.assertEqual([b.rotulo for b in self.app.modal.botoes], ["Continuar viagem"])
+
     def test_retomar_volta_ao_desafio_em_curso(self):
         self.app.novo_jogo()
         self.app.entrar_paragem("C")
