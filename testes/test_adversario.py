@@ -3,6 +3,7 @@
 import json
 import random
 import unittest
+from unittest import mock
 
 from ia import adversario, aprendizagem, astar
 from ia.rival import Kandengue
@@ -85,6 +86,14 @@ class TestRival(unittest.TestCase):
                 break
         self.assertEqual(turnos, 7)
         self.assertEqual(k.turnos_andados(), 7)
+
+    def test_peso_muda_o_kandengue_mas_nao_o_melhor_caminho(self):
+        with mock.patch.object(config, "PESO_HEURISTICA", 2):
+            p = Partida(MAPA)
+            self.assertEqual(p.falta_kandengue(), 8)
+            self.assertEqual(p.custo_melhor, 7)
+            self.assertEqual(Partida.de_dict(MAPA, p.para_dict()).falta_kandengue(), 8)
+        self.assertEqual(Partida(MAPA).falta_kandengue(), 7)
 
     def test_armadilha_so_custa_ao_jogador(self):
         p = Partida(MAPA)

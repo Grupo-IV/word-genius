@@ -37,6 +37,18 @@ A chuva custa 1 turno a mais aos dois e muda sempre que o jogador chega a uma pa
 
 Sem chuva, o melhor caminho é Luanda, Porto Amboim, N'dalatando, Camabatela, Cacuso, Malanje, com 7 turnos.
 
+**Parâmetro para experimentar:** a avaliação usada é f(n) = g(n) + peso × h(n), com o peso em `PESO_HEURISTICA`, no ficheiro `jogo/config.py`. De Luanda a Malanje, sem chuva:
+
+| Peso | Procura | Custo do caminho | Paragens analisadas |
+|---|---|---|---|
+| 0 | Custo uniforme | 7 | 11 |
+| 1 | A\* (usado no jogo) | 7 | 10 |
+| 2 | A\* com peso a mais | 8 | 6 |
+
+Com peso 2, a heurística passa a exagerar o custo e perde-se a garantia de óptimo: o Kandengue decide mais depressa, mas gasta mais 1 turno. O «Melhor caminho» do resultado usa sempre peso 1.
+
+Para alterar um parâmetro da pesquisa, muda `PESO_HEURISTICA` para 2 em `jogo/config.py`, volta a abrir o jogo e começa uma viagem no nível 1: a janela **IA** mostra o peso novo e um caminho de 8 turnos.
+
 ### 2. Decidir: Minimax com cortes alfa-beta (nível 2)
 
 A armadilha é um jogo entre dois adversários:

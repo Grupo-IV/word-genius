@@ -47,6 +47,12 @@ NIVEIS = {
 CHUVA_CUSTA = 1
 ARMADILHA_CUSTA = 2
 
+# Pesquisa A* do Kandengue: f(n) = g(n) + peso × h(n).
+#   0  ignora a heurística (custo uniforme): óptimo, mas analisa mais paragens
+#   1  A* normal: óptimo
+#   2  confia de mais na heurística: analisa menos, mas faz 8 turnos em vez de 7
+PESO_HEURISTICA = 1
+
 # Pontos
 PONTOS_PRIMEIRA = 10   # certo à primeira
 PONTOS_SEGUNDA = 5     # certo à segunda

@@ -4,6 +4,10 @@ Estado = paragem actual; acção = seguir uma ligação; custo = turnos da
 ligação; objectivo = Chegada. A heurística é o número mínimo de ligações até
 à Chegada: como cada ligação custa pelo menos 1 turno, nunca exagera o custo
 e a solução encontrada é óptima.
+
+A avaliação é f(n) = g(n) + peso × h(n). Com peso 1 é o A* normal; com 0 ignora
+a heurística (custo uniforme); acima de 1 analisa menos paragens, mas pode
+exagerar o custo e deixar de encontrar o melhor caminho.
 """
 
 import heapq
@@ -27,13 +31,15 @@ def heuristica(mapa) -> dict[str, int]:
     return h
 
 
-def procurar(mapa, origem=None) -> tuple[list[str], int, int]:
+def procurar(mapa, origem=None, peso=1) -> tuple[list[str], int, int]:
     """Devolve (caminho, custo, paragens expandidas); caminho vazio se não houver."""
+    if peso < 0:
+        raise ValueError("o peso da heurística não pode ser negativo")
     origem = origem or mapa.partida
     h = heuristica(mapa)
     if origem not in h:
         return [], 0, 0
-    fronteira = [(h[origem], origem)]
+    fronteira = [(peso * h[origem], origem)]
     melhor_g = {origem: 0}
     veio_de: dict[str, str] = {}
     fechados = set()
@@ -52,7 +58,7 @@ def procurar(mapa, origem=None) -> tuple[list[str], int, int]:
             if viz in h and g < melhor_g.get(viz, float("inf")):
                 melhor_g[viz] = g
                 veio_de[viz] = atual
-                heapq.heappush(fronteira, (g + h[viz], viz))
+                heapq.heappush(fronteira, (g + peso * h[viz], viz))
     return [], 0, len(fechados)
 
 
