@@ -126,6 +126,14 @@ class TestNavegacao(unittest.TestCase):
             self.app.desenhar(surf)  # antes rebentava com TypeError
         componentes.definir_rato((0, 0))
 
+    def test_janela_ia_diz_com_quantas_escolhas_aprendeu(self):
+        self.app.novo_jogo(3)
+        self.app.partida.escolhas.update({"AB": 1, "AC": 3, "CE": 2})
+        self.app.abrir_modal("pensar")
+        texto = self.app.modal.partes[2][2]
+        self.assertIn("Porto Amboim (67%)", texto)
+        self.assertIn("Aprendeu com 6 escolhas tuas, 4 nesta paragem.", texto)
+
     def test_ver_resultado_depois_do_fim(self):
         self.app.novo_jogo()
         for destino in ["C", "E", "G", "J", "K"]:

@@ -49,6 +49,9 @@ def explicar(app) -> list[tuple[str, str, str]]:
     if probs:
         aprende = f"De {nome(p.pos)}, prevê que vais para " + " ou ".join(
             f"{nome(b)} ({round(100 * v)}%)" for b, v in probs.items()) + ". "
+        aqui = sum(p.escolhas.get(p.pos + b, 0) for b in probs)
+        aprende += (f"Aprendeu com {_plural(sum(p.escolhas.values()), 'escolha tua', 'escolhas tuas')}"
+                    f", {aqui} nesta paragem. ")
     else:
         aprende = ""
     aprende += f"Estima em {taxa}% a tua probabilidade de errar a próxima resposta."
