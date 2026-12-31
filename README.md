@@ -109,7 +109,8 @@ ecras/             um ficheiro por ecrã
 ui/                desenho, tema, componentes, mapa, som, barra e janelas
 dados/             paragens, palavras, províncias e fronteiras (JSON)
 recursos/          imagens, tipos de letra e sons
-ferramentas/       geram as imagens, os sons e as fronteiras (não são precisas para jogar)
+ferramentas/       geram as imagens, os sons e as fronteiras, e medem os resultados do
+                   relatório (não são precisas para jogar)
 testes/            regras, IA, navegação e partidas completas jogadas com cliques
 docs/              guia do jogo, relatório da IA e protótipo de referência
 ```

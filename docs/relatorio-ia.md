@@ -77,13 +77,42 @@ O «+1» (suavização de Laplace) evita probabilidades zero quando há poucos d
 | Cartões | Kimbundu para português | Kimbundu para português | Português para kimbundu |
 | Acertos seguidos à primeira que atrasam o Kandengue 1 turno | Não há | 3 | 2 |
 
-A dificuldade foi medida com viagens simuladas, 150 por caso. O jogador simulado segue sempre o melhor caminho do momento:
+A dificuldade foi medida com viagens simuladas, 500 por caso, com a semente 2026. O jogador simulado segue sempre o melhor caminho do momento, falha cada tentativa com a probabilidade indicada até acertar e começa sem histórico:
 
 | Probabilidade de falhar cada tentativa | Nível 1 | Nível 2 | Nível 3 |
 |---|---|---|---|
-| 0% | 100% de vitórias | 98% | 91% |
-| 15% | 99% | 77% | 69% |
-| 30% | 79% | 43% | 35% |
+| 0% | 100% de vitórias | 98% | 92% |
+| 15% | 96% | 71% | 61% |
+| 30% | 79% | 42% | 36% |
+
+## Resultados da pesquisa
+
+De Luanda a Malanje, sem chuva:
+
+| Procura | Custo | Paragens analisadas |
+|---|---|---|
+| Largura | 9 | 11 |
+| Custo uniforme | 7 | 11 |
+| A\* | 7 | 10 |
+
+O A\* poupa só uma paragem, porque o mapa é pequeno. A procura em largura só conta ligações: pára num caminho de 5 ligações que custa 9 turnos, quando há outro, também de 5, que custa 7.
+
+Decisão da armadilha a partir de Luanda, sem chuva:
+
+| Armadilhas | Posições sem cortes | Com alfa-beta | Redução |
+|---|---|---|---|
+| 1 | 1039 | 260 | 75% |
+| 2 | 6191 | 1098 | 82% |
+
+O valor da decisão é o mesmo com e sem cortes.
+
+### Repetir as medições
+
+Este comando gera as três tabelas (dificuldade, pesquisa e cortes) com o código do jogo, em cerca de um minuto. `--viagens` e `--semente` mudam a simulação.
+
+```powershell
+.venv\Scripts\python.exe -m ferramentas.medir_resultados
+```
 
 ## Como demonstrar na apresentação
 
