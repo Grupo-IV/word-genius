@@ -68,6 +68,29 @@ P(ir de a para b) = (vezes que foi de a para b + 1) / (vezes que saiu de a + nú
 
 O «+1» (suavização de Laplace) evita probabilidades zero quando há poucos dados. O valor de cada posição do jogador passa a ser a média pesada por estas probabilidades. Quem repete sempre o mesmo caminho encontra lá a armadilha; variar o caminho é uma boa defesa.
 
+#### Como o modelo é treinado e avaliado
+
+- **Dados:** as escolhas do próprio jogador. Cada viagem acrescenta os pares (paragem, paragem seguinte) ao histórico, gravado com o progresso.
+- **Treino:** contar os pares. É a estimativa de um modelo de Markov de primeira ordem: a escolha depende só da paragem actual. O modelo actualiza-se em cada viagem, sem uma fase de treino à parte.
+- **Configuração:** suavização de Laplace com 1 por saída. Sem dados, todas as saídas são igualmente prováveis.
+- **Avaliação:** 120 jogadores simulados, cada um com um caminho preferido que segue 80% das vezes. O modelo treina com N viagens e é avaliado em 50 viagens novas do mesmo jogador.
+
+| Viagens de treino | Acerto da previsão | Perda logarítmica | Turnos perdidos em armadilhas, com aprendizagem | Sem aprendizagem (Minimax) |
+|---|---|---|---|---|
+| 0 | 50% | 0,693 | 1,52 | 1,20 |
+| 1 | 63% | 0,648 | 1,78 | 1,20 |
+| 3 | 70% | 0,594 | 2,01 | 1,20 |
+| 9 | 77% | 0,550 | 2,18 | 1,20 |
+| 30 | 80% | 0,522 | 2,27 | 1,20 |
+
+O acerto aproxima-se de 80%, que é o máximo possível com estes jogadores. As duas últimas colunas são médias por viagem no nível 3. São jogadores simulados que seguem o hábito mesmo quando vêem a armadilha; uma pessoa que se desvie perde menos turnos.
+
+Para repetir a avaliação (menos de um minuto, semente 2026):
+
+```powershell
+.venv\Scripts\python.exe -m ferramentas.avaliar_aprendizagem
+```
+
 ## Outras partes da IA
 
 - **Satisfação de restrições:** a grelha das palavras cruzadas é resolvida por retrocesso. Começa pela posição com menos opções (MRV) e usa verificação antecipada.
@@ -147,7 +170,7 @@ Este comando gera as três tabelas (dificuldade, pesquisa e cortes) com o códig
 1. Começa uma viagem no nível 1 e carrega em **IA**: aparece o plano do A\*.
 2. Ganha a viagem para abrir o nível 2.
 3. No nível 2, viaja até aparecer «Cuidado, armadilha!» e carrega em **IA**: vês as posições analisadas, os ramos cortados e os turnos que a armadilha custa.
-4. No nível 3, repara na parte «Aprende contigo»: as percentagens mudam conforme os caminhos que já escolheste.
+4. No nível 3, repara na parte «Aprende contigo»: as percentagens mudam conforme os caminhos que já escolheste, e a janela diz com quantas escolhas o modelo aprendeu.
 
 ## Modo demonstração: dois agentes
 
