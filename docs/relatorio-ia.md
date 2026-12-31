@@ -149,6 +149,17 @@ Os testes da IA estão em `testes/test_ia.py` e `testes/test_adversario.py`. Ent
 - a armadilha muda de sítio conforme o que o jogo aprendeu;
 - a dificuldade cresce de nível para nível e todos se podem ganhar.
 
+## Porque não usa NLTK nem spaCy
+
+O tema 15 do enunciado sugere processamento de linguagem natural (NLP), com NLTK e spaCy. O grupo decidiu não usar estas bibliotecas:
+
+- **Não têm recursos para kimbundu.** Nem o spaCy inclui esta língua, nem o NLTK traz dados para ela. Um modelo de português só trataria os significados, que são palavras isoladas.
+- **O vocabulário é pequeno e fechado.** São 55 palavras com tipo, tema, plural e significado já registados em `dados/palavras.json`. Não há texto livre para analisar.
+- **Os desafios não precisam.** Cartões, letras soltas, palavras cruzadas e plurais têm uma resposta certa conhecida, que se confirma por comparação.
+- **As regras são explicáveis.** O plural é a única parte que trata a forma das palavras. Com regras escritas pelo grupo, o Kota pode dizer ao jogador que regra usou.
+
+Os cinco domínios obrigatórios do enunciado estão no jogo; a NLP é uma sugestão do tema, não um deles. Passaria a fazer sentido se o jogo aceitasse frases escritas pelo jogador, o que exigiria primeiro reunir textos em kimbundu.
+
 ## Limitações
 
 - As 55 palavras vêm de um dicionário antigo e falta revê-las com um falante de kimbundu. A lista está em `docs/palavras.md`.
