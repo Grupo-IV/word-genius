@@ -2,24 +2,26 @@
 
 28 de Dezembro de 2026 · Grupo 4
 
+> Este guia é o plano com que o jogo começou e fica como registo. O jogo final tem mais do que está aqui: três níveis, chuva, armadilhas e um Kandengue que decide e aprende. O estado actual está no [README](../README.md) e em [relatorio-ia.md](relatorio-ia.md).
+
 ## O que mudou
 
 A versão 1 pedia um protótipo visual. Esta versão descreve o jogo final, em Python e Pygame, com a inteligência artificial a funcionar. O mapa, os custos, as palavras e a pontuação mantêm-se iguais.
 
 | Assunto | Versão 1 | Versão 2 | Estado |
 | --- | --- | --- | --- |
-| Entrega | Protótipo no Claude Design | Jogo em Python e Pygame, com o protótipo como modelo | Por programar |
-| Estilo visual | Imagem anexada como inspiração | Proposta D, com personagens, logótipo e paisagens próprios | No protótipo |
-| Caminho do Kandengue | Sequência fixa A-C-E-G-J-K | Calculado por A\* | Por programar |
-| Palavras cruzadas | Grelha fixa | Preenchidas por um solucionador de restrições (CSP) | Por programar |
-| «O jogo prevê que podes errar» | Valores de exemplo | Calculado a partir das respostas do jogador | Por programar |
-| Explicação do plural | Texto fixo para «mutu» | Regras que o Kota aplica a cada palavra | Por programar |
-| Ordem das respostas | A certa vinha primeiro | Baralhada em cada desafio | No protótipo |
-| Botão «Pista (−2)» | Só dizia o custo | Tem um efeito definido em cada desafio | No protótipo |
-| Kandengue chega primeiro | Não dizia o que acontece ao jogador | O jogador continua até à Chegada e só depois vê o resultado | No protótipo |
+| Entrega | Protótipo no Claude Design | Jogo em Python e Pygame, com o protótipo como modelo | No jogo |
+| Estilo visual | Imagem anexada como inspiração | Proposta D, com personagens, logótipo e paisagens próprios | No jogo |
+| Caminho do Kandengue | Sequência fixa A-C-E-G-J-K | Calculado por A\* | No jogo |
+| Palavras cruzadas | Grelha fixa | Preenchidas por um solucionador de restrições (CSP) | No jogo |
+| «O jogo prevê que podes errar» | Valores de exemplo | Calculado a partir das respostas do jogador | No jogo |
+| Explicação do plural | Texto fixo para «mutu» | Regras que o Kota aplica a cada palavra | No jogo |
+| Ordem das respostas | A certa vinha primeiro | Baralhada em cada desafio | No jogo |
+| Botão «Pista (−2)» | Só dizia o custo | Tem um efeito definido em cada desafio | No jogo |
+| Kandengue chega primeiro | Não dizia o que acontece ao jogador | O jogador continua até à Chegada e só depois vê o resultado | No jogo |
 | Filtro do dicionário | Por região | Por tema, porque cada palavra pode sair em qualquer região | No jogo |
-| Gravação | Durante a partida | Jogadores, partida e progresso ficam guardados em ficheiro | Por programar |
-| Avanço do jogador | Não existia | 2 turnos de avanço, para a vitória ficar ao alcance | Por decidir |
+| Gravação | Durante a partida | Jogadores, partida e progresso ficam guardados em ficheiro | No jogo |
+| Avanço do jogador | Não existia | 2 turnos de avanço, para a vitória ficar ao alcance | No jogo |
 
 ## O jogo e as regras
 
@@ -47,15 +49,15 @@ O jogador aprende kimbundu numa viagem de Luanda a Malanje: escolhe o caminho, r
 | Cada pista usada | −2 no ganho desse desafio, nunca abaixo de zero |
 | Chegar primeiro | +20 |
 
-### Avanço do jogador (por decidir)
+### Avanço do jogador
 
-Sem avanço, o jogador só ganha se fizer o único caminho de 7 turnos sem nenhum erro. A proposta é dar-lhe 2 turnos: o Kandengue só começa a andar no terceiro turno gasto.
+Sem avanço, o jogador só ganha se fizer o único caminho de 7 turnos sem nenhum erro. Por isso tem 2 turnos de avanço: o Kandengue só começa a andar no terceiro turno gasto.
 
 | Avanço | Caminhos que ganham sem erros (de 9) | Erros isolados permitidos no melhor caminho |
 | --- | --- | --- |
 | 0 turnos | 1 | 0 |
 | 1 turno | 4 | 1 |
-| **2 turnos (proposta)** | **7** | **2** |
+| **2 turnos (escolhido)** | **7** | **2** |
 | 3 turnos | 9 | 3 |
 
 ## Mapa
@@ -260,19 +262,21 @@ A etapa 2 é o ponto mais importante: a partir daí já existe um jogo que se po
 
 ## Verificação antes de entregar
 
-- [ ] Uma partida completa chega ao fim com vitória e outra com derrota
-- [ ] O A\* devolve A-C-E-G-J-K com custo 7
-- [ ] O CSP preenche a grelha e o jogo aceita as respostas certas
-- [ ] As regras dão o plural certo para todas as palavras
-- [ ] A previsão muda depois de um erro e depois de um acerto
-- [ ] Ao fechar e abrir o jogo, «Continuar» retoma a partida
+Os pontos assinalados são confirmados pelos testes automáticos. Os outros têm de ser vistos por uma pessoa.
+
+- [x] Uma partida completa chega ao fim com vitória e outra com derrota
+- [x] O A\* devolve A-C-E-G-J-K com custo 7
+- [x] O CSP preenche a grelha e o jogo aceita as respostas certas
+- [x] As regras dão o plural certo para todas as palavras
+- [x] A previsão muda depois de um erro e depois de um acerto
+- [x] Ao fechar e abrir o jogo, «Continuar» retoma a partida
 - [ ] Todos os botões funcionam e todos os ecrãs têm saída
 - [ ] Não há texto cortado, sobreposto ou fora deste guia
 - [ ] O jogo abre noutro computador só com as instruções do README
 
 ## Decisões do grupo
 
-- [ ] Aceitar os 2 turnos de avanço do jogador ou escolher outro valor
+- [x] Aceitar os 2 turnos de avanço do jogador
 - [ ] Escolher quem fica com cada coluna da ordem de trabalho
 - [ ] Encontrar um falante de kimbundu para rever as palavras e gravar os sons
 - [ ] Comparar este guia com o enunciado do professor e acrescentar o que faltar
