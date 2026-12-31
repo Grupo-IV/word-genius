@@ -18,6 +18,7 @@ O jogador viaja de Luanda a Malanje, resolve desafios de kimbundu em cada parage
 | Aprender com o jogador | Prevê o caminho que o jogador escolhe e as palavras que pode errar | `ia/aprendizagem.py`, `ia/previsao.py` |
 | Experiência interactiva | Mapa interactivo, quatro tipos de desafio, explicações a cada erro | `ecras/mapa.py`, `ecras/desafio.py` |
 | Desafios progressivos | Três níveis; ganhar um abre o seguinte | `jogo/config.py` (`NIVEIS`), `ecras/nivel.py` |
+| Modo demonstração | Dois agentes, o Viajante e o Kandengue, jogam entre si | `ia/viajante.py`, `jogo/demonstracao.py`, `ecras/demo.py` |
 | Demonstrar os conceitos | O botão **IA** do mapa mostra o raciocínio do momento | `ui/pensar.py` |
 
 ## O Kandengue como agente
@@ -90,6 +91,21 @@ A dificuldade foi medida com viagens simuladas, 150 por caso. O jogador simulado
 2. Ganha a viagem para abrir o nível 2.
 3. No nível 2, viaja até aparecer «Cuidado, armadilha!» e carrega em **IA**: vês as posições analisadas, os ramos cortados e os turnos que a armadilha custa.
 4. No nível 3, repara na parte «Aprende contigo»: as percentagens mudam conforme os caminhos que já escolheste.
+
+## Modo demonstração: dois agentes
+
+O botão **Demonstração**, no ecrã «Escolhe o nível» (depois de **Novo jogo**), põe dois agentes a jogar entre si, em qualquer nível:
+
+| | Viajante | Kandengue |
+|---|---|---|
+| Lugar | O do jogador | O adversário |
+| Percebe | A sua posição, a chuva e as armadilhas | A sua posição, a chuva, a posição do Viajante e as escolhas dele |
+| Age | Escolhe a paragem seguinte e responde aos desafios | Anda pelo mapa e põe armadilhas |
+| Decide com | A\*, refeito em cada paragem com os custos do momento | A\* e, conforme o nível, Minimax ou Expectimax |
+
+As respostas do Viajante são simuladas: falha cada tentativa com probabilidade de 15% (`DEMO_ERRO`), até acertar. As regras são as da viagem normal. No nível 3, o Kandengue aprende com as escolhas do Viajante de uma viagem para a outra, enquanto o ecrã estiver aberto. A demonstração não altera o progresso do jogador.
+
+Na apresentação, escolhe o nível 3 e usa **Passo** para explicar uma decisão de cada vez.
 
 ## Testes
 

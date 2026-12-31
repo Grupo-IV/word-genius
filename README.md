@@ -61,6 +61,14 @@ computadores mais lentos).
 
 O Kandengue só parte depois de o jogador gastar 2 turnos (3, para quem erra muito).
 
+### Modo demonstração
+
+Em **Novo jogo**, o ecrã do nível tem o botão **Demonstração**: dois agentes jogam entre si: o Viajante, no
+lugar do jogador, e o Kandengue. O painel mostra o que cada um decidiu e porquê.
+Podes escolher o nível, pausar, avançar passo a passo e acelerar. Nada disto mexe
+na tua viagem nem no teu progresso. `DEMO_ERRO`, em `jogo/config.py`, é a
+probabilidade de o Viajante falhar cada tentativa num desafio.
+
 ### Níveis
 
 | Nível | Kandengue | Chuva | Pistas por desafio |

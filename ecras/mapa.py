@@ -50,9 +50,20 @@ class CartaoParagem(c.Botao):
 
 class Mapa(Ecra):
     nav_ativo = "Mapa"
+    NOME_JOGADOR = "Tu"
+    ETIQUETA_AO_LADO = False   # nomes compridos tapavam o nome da paragem
+
+    @property
+    def kand_visto(self):
+        """Posição animada do Kandengue: fica na App para continuar entre ecrãs."""
+        return self.app.kand_visto
+
+    @kand_visto.setter
+    def kand_visto(self, valor):
+        self.app.kand_visto = valor
 
     def construir(self):
-        self.partida = self.app.partida
+        self.partida = self.partida_visivel()
         self.em_viagem = self.partida is not None and not self.partida.fim
         self.modo = "viagem" if self.em_viagem else "explorar"
         self.estradas = self.partida.mapa_jogador() if self.em_viagem else self.app.mapa
@@ -69,19 +80,19 @@ class Mapa(Ecra):
         self.viagem = None       # [destino, tempo, função no fim]
         self._arrasto = None     # [posição inicial, última posição, já arrastou]
         self.t = 0.0
-        if self.em_viagem and self.app.kand_visto is None:
-            self.app.kand_visto = float(self.partida.progresso_kandengue())
+        if self.em_viagem and self.kand_visto is None:
+            self.kand_visto = float(self.partida.progresso_kandengue())
         self._botoes()
 
     # ===================================================================
     # Botões (dependem do modo)
     # ===================================================================
-    def _botoes(self):
-        self.botoes = []
+    def _botoes_mapa(self):
+        """Aproximar, afastar e escolher a vista."""
         x, y = QUADRO.right - 18 - 96, QUADRO.bottom - 18 - 148
         claro = dict(fundo=tema.BRANCO, cor_texto=tema.PRETO, borda=tema.PRETO,
                      esp_borda=2, raio=22)
-        self.botoes += [
+        return [
             c.Botao((x, y, 44, 44), "+", lambda: self.mapa.aproximar(1.6), tamanho=28, **claro),
             c.Botao((x + 52, y, 44, 44), "−", lambda: self.mapa.aproximar(1 / 1.6),
                     tamanho=28, **claro),
@@ -90,6 +101,8 @@ class Mapa(Ecra):
             c.Botao((x, y + 104, 96, 44), "Viagem", lambda: self.mapa.ir_para(VISTA_VIAGEM),
                     tamanho=18, **claro)]
 
+    def _botoes(self):
+        self.botoes = self._botoes_mapa()
         px, larg = PAINEL.x + 20, PAINEL.width - 40
         if self.em_viagem:
             meio = (larg - 8) // 2
@@ -188,9 +201,9 @@ class Mapa(Ecra):
         self.mapa.actualizar(dt)
         if self.em_viagem:
             alvo = self.partida.progresso_kandengue()
-            falta = alvo - self.app.kand_visto
+            falta = alvo - self.kand_visto
             passo = 2.4 * dt
-            self.app.kand_visto += max(-passo, min(passo, falta))
+            self.kand_visto += max(-passo, min(passo, falta))
         if self.viagem is not None:
             self.viagem[1] += dt
             if self.viagem[1] >= DUR_VIAGEM:
@@ -441,7 +454,7 @@ class Mapa(Ecra):
         return x, y
 
     def _pos_kandengue(self):
-        e = self.app.kand_visto
+        e = self.kand_visto
         for a, b, custo in self.partida.rival.trocos:
             if e < custo:
                 return self._na_curva(a, b, e / custo)
@@ -468,13 +481,18 @@ class Mapa(Ecra):
         em_baixo = junto > 0.2 or paragens[perto].get("nome_em_cima", False)
         for nome, img, cor, cx, cy in (
                 ("Kandengue", "kandengue.png", tema.PRETO, kx, ky),
-                ("Tu", avatar(self.partida.jogador), tema.VERMELHO, tx, ty)):
+                (self.NOME_JOGADOR, avatar(self.partida.jogador), tema.VERMELHO, tx, ty)):
             desenho.circle(surf, cor, (cx, cy), 24)
             fig = recursos.figura(img, (42, 42))
             surf.blit(fig, fig.get_rect(center=(round(cx), round(cy))))
             larg, _ = recursos.fonte(tema.NUNITO_XBOLD, 15).size(nome)
             pil = pygame.Rect(0, 0, larg + 16, 22)
-            if nome == "Tu" or not em_baixo:
+            if nome == self.NOME_JOGADOR and self.ETIQUETA_AO_LADO:
+                if cx < fim:
+                    pil.midright = (round(cx - 20), round(cy))
+                else:
+                    pil.midleft = (round(cx + 20), round(cy))
+            elif nome == self.NOME_JOGADOR or not em_baixo:
                 pil.midbottom = (round(cx), round(cy - 22))
             else:
                 pil.midtop = (round(cx), round(cy + 22))
@@ -508,7 +526,7 @@ class Mapa(Ecra):
                 ancora="midleft")
         trilho = pygame.Rect(x, y + 56, larg, 14)
         desenho.rect(surf, tema.BEGE, trilho, border_radius=7)
-        feito = self.app.kand_visto / max(1, p.progresso_kandengue() + falta)
+        feito = self.kand_visto / max(1, p.progresso_kandengue() + falta)
         if feito > 0:
             desenho.rect(surf, tema.PRETO, (x, trilho.y, max(14, larg * feito), 14),
                          border_radius=7)
