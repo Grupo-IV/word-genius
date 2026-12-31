@@ -18,18 +18,14 @@ class Inicio(Ecra):
         larg = self.esq.width - 80
         em_curso = self.app.partida is not None and not self.app.partida.fim
         self.botoes = [
-            c.Botao((px, 456, larg, 60), "Novo jogo", lambda: self.app.ir("quem"),
+            c.Botao((px, 504, larg, 70), "Novo jogo", lambda: self.app.ir("quem"),
                     fundo=tema.BRANCO, cor_texto=tema.VERMELHO_ESCURO,
                     icone="ic_mais", cor_icone=tema.VERMELHO_ESCURO,
                     ficheiro=tema.FREDOKA_SEMI, tamanho=25, raio=32),
-            c.Botao((px, 527, larg, 60), "Continuar", self.app.retomar,
+            c.Botao((px, 588, larg, 70), "Continuar", self.app.retomar,
                     fundo=tema.DOURADO, cor_texto=tema.PRETO, icone="ic_play",
                     cor_icone=tema.PRETO, ficheiro=tema.FREDOKA_SEMI, tamanho=25,
                     raio=32, inativo=not em_curso, estilo_inativo="bt"),
-            c.Botao((px, 598, larg, 60), "Demonstração", lambda: self.app.ir("demo"),
-                    fundo=tema.PRETO, cor_texto=tema.BRANCO, icone="ic_caminho",
-                    cor_icone=tema.BRANCO, ficheiro=tema.FREDOKA_SEMI, tamanho=25,
-                    raio=32),
         ]
         # cartões de acesso rápido
         w = 169

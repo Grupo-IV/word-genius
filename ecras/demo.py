@@ -30,7 +30,7 @@ class Demo(Mapa):
         self.vitorias = [0, 0]    # do Viajante e do Kandengue
         self.velocidade = 1
         self.pausa = False
-        self._nova_viagem(1)
+        self._nova_viagem(self.app.nivel)
 
     def partida_visivel(self):
         return self.demo.partida
@@ -95,7 +95,7 @@ class Demo(Mapa):
         self.botoes += [
             c.Botao((x, base, meio, 44), f"Velocidade ×{self.velocidade}", self._acelerar,
                     **{**claro, "tamanho": 16}),
-            c.Botao((x + meio + 8, base, meio, 44), "Sair", lambda: self.app.ir("inicio"),
+            c.Botao((x + meio + 8, base, meio, 44), "Sair", lambda: self.app.ir("nivel"),
                     **claro)]
         self.actualizar_foco()
 

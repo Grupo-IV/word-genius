@@ -77,6 +77,7 @@ class TestEcra(unittest.TestCase):
         self.fail(f"não chegou à fase «{fase}»")
 
     def test_joga_sozinho_e_os_textos_cabem_no_painel(self):
+        self.app.escolher_nivel()
         self.botao("Demonstração")
         ecra = self.app.ecra
         espaco = ecra_demo.FUNDO - ecra_demo.TOPO
@@ -93,6 +94,17 @@ class TestEcra(unittest.TestCase):
         self.assertEqual(sum(ecra.vitorias), 18)
         self.botao("Outra viagem")
         self.assertEqual(ecra.fase, "pensar")
+
+    def test_abre_no_nivel_escolhido_e_volta_a_escolha(self):
+        self.app.ir("inicio")
+        self.assertNotIn("Demonstração", [b.rotulo for b in self.app.ecra.botoes])
+        self.app.historico[0] = Historico()
+        self.app.historico[0].nivel_max = 2
+        self.app.escolher_nivel()
+        self.botao("Demonstração")
+        self.assertEqual(self.app.ecra.demo.partida.nivel, 2)
+        self.botao("Sair")
+        self.assertEqual(type(self.app.ecra).__name__, "Nivel")
 
     def test_pausa_passo_e_velocidade(self):
         self.app.ir("demo")

@@ -94,7 +94,7 @@ A dificuldade foi medida com viagens simuladas, 150 por caso. O jogador simulado
 
 ## Modo demonstração: dois agentes
 
-O botão **Demonstração**, no ecrã inicial, põe dois agentes a jogar entre si, em qualquer nível:
+O botão **Demonstração**, no ecrã «Escolhe o nível» (depois de **Novo jogo**), põe dois agentes a jogar entre si, em qualquer nível:
 
 | | Viajante | Kandengue |
 |---|---|---|

@@ -72,7 +72,10 @@ class Nivel(Ecra):
                     fundo=tema.BRANCO, cor_texto=tema.PRETO, borda=tema.PRETO,
                     esp_borda=3, raio=32, tamanho=23),
             c.Botao((618, 628, 260, 66), "Começar", self.app.comecar_viagem,
-                    icone="ic_play", raio=32, tamanho=23)]
+                    icone="ic_play", raio=32, tamanho=23),
+            c.Botao((995, 112, 200, 48), "Demonstração", lambda: self.app.ir("demo"),
+                    fundo=tema.BRANCO, cor_texto=tema.PRETO, borda=tema.PRETO,
+                    esp_borda=2, raio=24, tamanho=18)]
 
     def desenhar(self, surf):
         c.texto(surf, "Escolhe o nível", (640, 116), tema.FREDOKA_BOLD, 38, tema.PRETO,
