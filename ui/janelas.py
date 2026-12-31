@@ -246,6 +246,18 @@ class Licao(Modal):
         _linhas_palavras(surf, self.lista, r.x + 36, r.y + 172, r.width - 72)
 
 
+def _botoes_resposta(app, rect, rotulo, accao, **estilo) -> list[c.Botao]:
+    """O botão principal e, no desafio do plural, o que mostra o raciocínio do Kota."""
+    x, y, larg = rect.x + 36, rect.bottom - 34 - 66, rect.width - 72
+    if not app.res.get("plural_de"):
+        return [c.Botao((x, y, larg, 66), rotulo, accao, raio=32, tamanho=24, **estilo)]
+    meio = (larg - 14) // 2
+    return [c.Botao((x, y, meio, 66), "Como pensa o Kota", app.ver_raciocinio,
+                    fundo=tema.BRANCO, cor_texto=tema.PRETO, borda=tema.PRETO, esp_borda=3,
+                    raio=32, tamanho=22),
+            c.Botao((x + meio + 14, y, meio, 66), rotulo, accao, raio=32, tamanho=24, **estilo)]
+
+
 class RespostaCerta(Modal):
     LARG = 640
 
@@ -262,9 +274,8 @@ class RespostaCerta(Modal):
         super().__init__(app)
 
     def construir(self):
-        self.botoes = [c.Botao((self.rect.x + 36, self.rect.bottom - 34 - 66,
-                                self.LARG - 72, 66), "Continuar viagem",
-                               self.app.continuar_viagem, raio=32, tamanho=24)]
+        self.botoes = _botoes_resposta(self.app, self.rect, "Continuar viagem",
+                                       self.app.continuar_viagem)
 
     def escape(self):
         self.app.continuar_viagem()  # fechar só a janela deixava responder outra vez
@@ -305,12 +316,9 @@ class RespostaErrada(Modal):
         super().__init__(app)
 
     def construir(self):
-        y = self.rect.bottom - 34 - 66
-        self.botoes = [
-            c.Botao((self.rect.x + 36, y, self.LARG - 72, 66), "Tentar de novo",
-                    self.app.fechar_modal, fundo=tema.VERMELHO, cor_texto=tema.BRANCO,
-                    raio=32, tamanho=24),
-        ]
+        self.botoes = _botoes_resposta(self.app, self.rect, "Tentar de novo",
+                                       self.app.fechar_modal, fundo=tema.VERMELHO,
+                                       cor_texto=tema.BRANCO)
 
     def desenhar_dialogo(self, surf):
         r = self.rect
