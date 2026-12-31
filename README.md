@@ -119,6 +119,7 @@ docs/              guia do jogo, relatório da IA e protótipo de referência
 
 As regras ajustáveis estão em `jogo/config.py`. `NIVEIS` define a dificuldade de
 cada nível: avanço, chuva, armadilhas, pistas e o tipo de decisão do Kandengue.
+`PESO_HEURISTICA` muda a pesquisa A* do Kandengue (1 é o normal).
 
 O progresso fica em `%LOCALAPPDATA%\WordGeniusAngola\gravacao.json`. Apagar esse
 ficheiro recomeça tudo do zero.

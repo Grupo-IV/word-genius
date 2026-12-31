@@ -134,7 +134,7 @@ class Partida:
         if avanco is None:
             avanco = self.regras["avanco"]
         self.escolhas = {} if escolhas is None else escolhas  # do histórico do jogador
-        self.rival = Kandengue(mapa.partida)
+        self.rival = Kandengue(mapa.partida, config.PESO_HEURISTICA)
         self.parado = 0                    # turnos que o Kandengue ainda vai perder
         self.chegou_em: int | None = None  # turno em que o Kandengue chegou
         self.custos: list[int] = []        # turnos gastos em cada ligação do caminho
@@ -176,7 +176,7 @@ class Partida:
         if antiga:
             p._refazer_antiga()
         else:
-            p.rival = Kandengue.de_dict(mapa, d["rival"])
+            p.rival = Kandengue.de_dict(mapa, d["rival"], config.PESO_HEURISTICA)
         ligado = all(mapa.custo(a, b) for a, b in zip(p.caminho, p.caminho[1:]))
         if (not p.caminho or p.caminho[0] != mapa.partida or p.caminho[-1] != p.pos
                 or not ligado):

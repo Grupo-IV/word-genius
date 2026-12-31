@@ -13,6 +13,13 @@ class TestAEstrela(unittest.TestCase):
         self.assertEqual(caminho, ["A", "C", "E", "G", "J", "K"])
         self.assertEqual((custo, expandidas), (7, 10))
 
+    def test_peso_da_heuristica(self):
+        mapa = carregar_mapa()
+        custos = {peso: astar.procurar(mapa, peso=peso)[1:] for peso in (0, 1, 2)}
+        self.assertEqual(custos, {0: (7, 11), 1: (7, 10), 2: (8, 6)})
+        with self.assertRaises(ValueError):
+            astar.procurar(mapa, peso=-1)
+
     def test_reage_a_outro_mapa(self):
         mapa = Mapa({"partida": "A", "chegada": "C", "paragens": {"A": 0, "B": 0, "C": 0},
                      "ligacoes": {"A": {"B": 1, "C": 5}, "B": {"C": 1}, "C": {}}})

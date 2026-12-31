@@ -56,7 +56,8 @@ def explicar(app) -> list[tuple[str, str, str]]:
         aprende += " Por isso, deu-te mais 1 turno de avanço."
     if not p.regras["aprende"]:
         aprende += " Só usa a previsão do caminho no nível 3."
-    return [("Planeia", "Procura A*", plano), ("Decide", tecnica, decisao),
+    peso = _num(p.rival.peso)
+    return [("Planeia", f"Procura A* (peso {peso})", plano), ("Decide", tecnica, decisao),
             ("Aprende contigo", "Probabilidades", aprende)]
 
 
